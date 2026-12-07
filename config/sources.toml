@@ -1,3 +1,5 @@
+# data_manifest is relative to DATASET_DIR. manifest is relative to the repository.
+
 [robocasa]
 repo = "https://github.com/robocasa/robocasa"
 release = "v1.0"
@@ -12,13 +14,13 @@ revision = "ca4c6d710db75e276bc7c866a57bd7e4aee5b6e8"
 
 [pi05_base]
 source = "gs://openpi-assets/checkpoints/pi05_base"
-local_manifest = "shared-open-runtime/weights/pi05_base/google-release.json"
+manifest = "checkpoints/pi05_base/google-release.json"
 
 [panda_atomic65]
 source = "https://huggingface.co/ducido/pi05_atomic65_50k"
 revision = "7b4e1bd42038bab959a215418a7bd1e012b14b84"
 step = 35000
-local_manifest = "open-data/release-files.json"
+data_manifest = "RoboCasa/demos/release-files.json"
 
 [panda_human300]
 source = "https://huggingface.co/robocasa/robocasa365_checkpoints"
@@ -28,14 +30,14 @@ step = 75000
 [robocasa_open_demos]
 source = "https://huggingface.co/datasets/nvidia/PhysicalAI-Robotics-Manipulation-Kitchen-Demos"
 release = "20250819"
-local_mimicgen_manifest = "open-data/mimicgen-releases.json"
+data_manifest = "RoboCasa/demos/mimicgen-releases.json"
 
 [maniskill_hab]
 revision = "e9ff3d23496d38e4431c8d913e147ffa007f7f72"
 data = "https://huggingface.co/datasets/arth-shukla/MS-HAB-SetTable"
 maniskill_revision = "efd3cd9ad269c1d9c91f480092a22bde9c9c210c"
 sapien_release = "3.0.0b1"
-local_manifest = "open-data/fetch-hab-release-files.json"
+data_manifest = "ManiSkill-HAB/SetTable/fetch-hab-release-files.json"
 
 [locomanilab_dex3]
 repo = "https://github.com/Gamma-Robot/LocoManiLab"
@@ -46,4 +48,4 @@ sim_revision = "2f96b798aa85e32444db582f4ca9bfdefe79c7f3"
 controller_revision = "25d262a56a6f034e679c0f4bc6be63585233ad20"
 sonic = "v1_1"
 mujoco_release = "3.3.1"
-local_manifest = "open-data/g1-open-replay-release-files.json"
+data_manifest = "LocoManiLab/demos/g1-open-replay-release-files.json"

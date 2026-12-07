@@ -5,11 +5,7 @@ __pycache__/
 .venv/
 .env
 .env.*
-/assets/
-/weights/
-/datasets/
 /checkpoints/
-/runs/
 /outputs/
 
 *.onnx

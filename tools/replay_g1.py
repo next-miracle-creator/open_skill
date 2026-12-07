@@ -99,7 +99,7 @@ def main():
                                    episode_index=args.episode)
     frames = load_action_frames(args.data/name, "sonic")
     if args.sonic_chunks:
-        from conama_manipulation.policy.action_chunks import PACKET_FIELDS, verify_reconstruction
+        from src.actions import PACKET_FIELDS, verify_reconstruction
 
         packets = np.stack([np.concatenate([frame[key] for key in PACKET_FIELDS]) for frame in frames])
         restored = verify_reconstruction(packets, args.sonic_chunks)

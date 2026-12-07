@@ -2,7 +2,7 @@ import unittest
 
 import numpy as np
 
-from conama_manipulation.policy.action_chunks import native_chunk, verify_reconstruction
+from src.actions import native_chunk, verify_reconstruction
 
 
 class SourceActionMigrationTest(unittest.TestCase):
