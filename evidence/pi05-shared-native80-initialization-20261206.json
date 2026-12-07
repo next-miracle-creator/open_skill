@@ -1,0 +1,29 @@
+{
+  "base_checkpoint": "pi05_base",
+  "action_horizon": 50,
+  "action_dim": 80,
+  "restored_and_shape_checked_arrays": 51,
+  "fresh_lora_arrays": 20,
+  "trainable_parameter_count": 50152528,
+  "action_projections": {
+    "action_in_proj": {
+      "bias": [
+        1024
+      ],
+      "kernel": [
+        80,
+        1024
+      ]
+    },
+    "action_out_proj": {
+      "bias": [
+        80
+      ],
+      "kernel": [
+        1024,
+        80
+      ]
+    }
+  },
+  "evidence": "base load and parameter filter; no optimizer step"
+}

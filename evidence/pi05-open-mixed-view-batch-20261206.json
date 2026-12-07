@@ -1,0 +1,72 @@
+{
+  "scope": "Pinned OpenPI with official unadapted pi05_base. One mixed input batch with public Fetch and Dex3 images; observational forward only.",
+  "device": "cuda:0",
+  "batch_image_keys": [
+    "base_0_rgb",
+    "left_wrist_0_rgb",
+    "right_wrist_0_rgb"
+  ],
+  "batch_action_shape": [
+    2,
+    50,
+    32
+  ],
+  "rows": [
+    {
+      "episode": 1,
+      "frame": 0,
+      "prompt": "Open the fridge. Fetch, single gripper pose in base frame.",
+      "image_mask": {
+        "base_0_rgb": true,
+        "left_wrist_0_rgb": true,
+        "right_wrist_0_rgb": false
+      },
+      "source_image_shapes": [
+        [
+          128,
+          128,
+          3
+        ],
+        [
+          128,
+          128,
+          3
+        ],
+        null
+      ],
+      "tokenized_state_values": 7,
+      "nonpadding_tokens": 52,
+      "embodiment": "Fetch",
+      "max_abs_action_delta_after_editing_masked_slots": 0.0
+    },
+    {
+      "episode": 1,
+      "frame": 0,
+      "prompt": "Open the fridge. G1 Dex3, left and right wrists in pelvis frame.",
+      "image_mask": {
+        "base_0_rgb": true,
+        "left_wrist_0_rgb": false,
+        "right_wrist_0_rgb": false
+      },
+      "source_image_shapes": [
+        [
+          240,
+          320,
+          3
+        ],
+        null,
+        null
+      ],
+      "tokenized_state_values": 14,
+      "nonpadding_tokens": 83,
+      "embodiment": "G1 Dex3",
+      "max_abs_action_delta_after_editing_masked_slots": 0.0
+    }
+  ],
+  "elapsed_compile_and_two_pass_seconds": 12.066173719002109,
+  "source_reader": ".robocasa-prepare/probe_pi05_open_observations.py",
+  "openpi_revision": "ca4c6d710db75e276bc7c866a57bd7e4aee5b6e8",
+  "checkpoint": "pi05_base",
+  "seed": 17,
+  "masked_pixel_replacement_in_normalized_rgb": 0.625
+}

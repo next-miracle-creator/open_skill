@@ -1,0 +1,59 @@
+{
+  "scope": "File-interface probe using existing RoboCasa PandaOmron and public Dex3 simulation frames. Video is CPU x264. 100 Hz illustrative index only. No Isaac/PhysX teacher or scene run.",
+  "samples": [
+    {
+      "robot": "PandaOmron",
+      "sampled_seconds": 2,
+      "native_action_rate_hz": 20,
+      "stored_video_rate_hz": 20,
+      "native_action_dim": 12,
+      "video_and_parquet_results": [
+        {
+          "role": "head",
+          "frame_count": 40,
+          "clip_bytes": 73031,
+          "encode_seconds": 0.19601123299980827
+        },
+        {
+          "role": "wrist",
+          "frame_count": 40,
+          "clip_bytes": 95301,
+          "encode_seconds": 0.07456480699875101
+        },
+        {
+          "role": "other",
+          "frame_count": 40,
+          "clip_bytes": 46844,
+          "encode_seconds": 0.0571730870015017
+        }
+      ],
+      "left_join_counts": {
+        "real_current": 120,
+        "real_previous": 0,
+        "missing": 0
+      },
+      "tail_window_valid_rows": 4
+    },
+    {
+      "robot": "G1 Dex3",
+      "sampled_seconds": 2,
+      "native_action_rate_hz": 50,
+      "stored_video_rate_hz": 25,
+      "native_action_dim": 78,
+      "video_and_parquet_results": [
+        {
+          "role": "head",
+          "frame_count": 50,
+          "clip_bytes": 39852,
+          "encode_seconds": 0.11246311299873923
+        }
+      ],
+      "left_join_counts": {
+        "real_current": 50,
+        "real_previous": 50,
+        "missing": 200
+      },
+      "tail_window_valid_rows": 4
+    }
+  ]
+}

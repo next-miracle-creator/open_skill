@@ -1,0 +1,82 @@
+{
+  "checkpoint": "pi05_base",
+  "device": "cuda:0",
+  "release_manifest_sha256": "f008d164efa73756f07ab7bfb2a8e0a28c6e1bdbdcaea1ba4a218cbf1afb3906",
+  "flow_steps": 10,
+  "observations": [
+    {
+      "episode": 1,
+      "frame": 0,
+      "prompt": "Open the fridge. Fetch, single gripper pose in base frame.",
+      "image_mask": {
+        "base_0_rgb": true,
+        "left_wrist_0_rgb": true,
+        "right_wrist_0_rgb": false
+      },
+      "source_image_shapes": [
+        [
+          128,
+          128,
+          3
+        ],
+        [
+          128,
+          128,
+          3
+        ],
+        null
+      ],
+      "tokenized_state_values": 7,
+      "nonpadding_tokens": 52,
+      "action_chunk_shape": [
+        1,
+        50,
+        32
+      ],
+      "all_finite": true,
+      "chunk_sha256": "3bb895010ce819a0dcb5ce193b87c5975c2c1d0b76de80cd4b194407aef7b10d"
+    },
+    {
+      "episode": 1,
+      "frame": 0,
+      "prompt": "Open the fridge. G1 Dex3, left and right wrists in pelvis frame.",
+      "image_mask": {
+        "base_0_rgb": true,
+        "left_wrist_0_rgb": false,
+        "right_wrist_0_rgb": false
+      },
+      "source_image_shapes": [
+        [
+          240,
+          320,
+          3
+        ],
+        null,
+        null
+      ],
+      "tokenized_state_values": 14,
+      "nonpadding_tokens": 83,
+      "action_chunk_shape": [
+        1,
+        50,
+        32
+      ],
+      "all_finite": true,
+      "chunk_sha256": "7798605ecf92781e71aa51172a1dedc65ed98192063995b3282c892b7f072893"
+    }
+  ],
+  "evidence": "offline forward only; no actions executed",
+  "mixed_batch": {
+    "action_shape": [
+      2,
+      50,
+      32
+    ],
+    "seed": 17,
+    "masked_replacement": 0.625,
+    "max_abs_action_delta": [
+      0.0,
+      0.0
+    ]
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "g1-dex3-scene13": {
+    "episodes": 51,
+    "ticks": 11954,
+    "layouts_checked": [
+      "native80",
+      "packed32"
+    ],
+    "float32_roundtrip_exact": true
+  },
+  "g1-dex3-cabinet-scene13": {
+    "episodes": 51,
+    "ticks": 13730,
+    "layouts_checked": [
+      "native80",
+      "packed32"
+    ],
+    "float32_roundtrip_exact": true
+  }
+}

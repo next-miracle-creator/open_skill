@@ -1,0 +1,13 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "conama-manipulation"
+version = "0.1.0"
+description = "Physical OPEN skill development and manipulation handoff for Co-NaMa"
+requires-python = ">=3.11"
+dependencies = ["numpy"]
+
+[tool.setuptools.packages.find]
+where = ["src"]

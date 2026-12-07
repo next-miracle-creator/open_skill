@@ -1,0 +1,39 @@
+{
+  "task": "OpenCabinet",
+  "split": "pretrain",
+  "seed": 4,
+  "nominal_start": false,
+  "model": {
+    "checkpoint": "pi05-atomic65-35000",
+    "config": "pi05_atomic65_50k",
+    "source": "ducido/pi05_atomic65_50k",
+    "revision": "7b4e1bd42038bab959a215418a7bd1e012b14b84",
+    "inference_protocol": "RoboCasa-PandaOmron",
+    "norm_stats_sha256": "a34cc0860a0c90ed9a0f4ad2f12f45b682235ac6cf51e017688032bd00d406da"
+  },
+  "horizon": 1050,
+  "fixture": "cab_3_main_group",
+  "recorded_initial_state_equal": true,
+  "comparison": [
+    {
+      "date": "2026-12-04",
+      "source": "original prepared workspace",
+      "saved_video": true,
+      "steps": 264,
+      "success": true,
+      "termination": "native_success",
+      "inference_calls": 53
+    },
+    {
+      "date": "2026-12-07",
+      "source": "new repository launcher",
+      "saved_video": false,
+      "cuda_visible_devices": "1",
+      "steps": 1050,
+      "success": false,
+      "termination": "step_limit",
+      "inference_calls": 210
+    }
+  ],
+  "scope": "One source closed-loop attempt per date with the same recorded start, prompt, and model metadata. The new launcher completed inference and control. The reason for the different task outcomes is unresolved."
+}

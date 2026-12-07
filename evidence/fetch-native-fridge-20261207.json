@@ -1,0 +1,21 @@
+{
+  "episode": 1,
+  "source_subtask_uid": "set_table-open-train-17503-0",
+  "replayed_subtask_uid": "set_table-open-train-17503-0",
+  "initial_joint_max_error": 0.0,
+  "initial_handle_position_error_m": 1.0988614121743012e-05,
+  "source_success_at_end": true,
+  "source_initial_configuration_index": 107,
+  "replayed_initial_configuration_index": 144,
+  "sim_backend": "gpu",
+  "source_sim_backend": "gpu",
+  "mode": "native_action_replay",
+  "steps": 40,
+  "door_open_at_end": true,
+  "native_success_at_end": true,
+  "ever_open": true,
+  "first_open_step": 29,
+  "ever_native_success": true,
+  "grasp_frames": 0,
+  "finger_door_contact_frames": 7
+}

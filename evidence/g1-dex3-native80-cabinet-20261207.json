@@ -1,0 +1,27 @@
+{
+  "mode": "demonstration_replay_via_pi05_sonic_chunk_layout",
+  "reset_provenance": "benchmark_fixed_scene_without_original_demo_reset_sidecars",
+  "episode": 0,
+  "dataset": "g1-dex3-cabinet-scene13",
+  "task": "IThorKitchenOpenCabinet",
+  "scene_id": 13,
+  "scene_seed": 0,
+  "has_physical_controller": true,
+  "target_joint": "cabinet_8c2ce27a39ca69c241fab69d5f21bd53_1_1_0_joint_0",
+  "target_door_geoms": 6,
+  "robot_finger_geoms": 28,
+  "initial_base_xy_m": [
+    -2.9346634318254816,
+    4.599522325303286
+  ],
+  "initial_success": false,
+  "settle_steps": 0,
+  "steps": 775,
+  "ever_success": true,
+  "success_at_end": true,
+  "door_open_at_end": true,
+  "first_open_step": 516,
+  "finger_door_contact_frames": 174,
+  "peak_base_displacement_m": 0.32148428537266166,
+  "sonic_action_layout": "native80"
+}

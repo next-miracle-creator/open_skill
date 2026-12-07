@@ -1,0 +1,27 @@
+{
+  "mode": "demonstration_replay_via_pi05_sonic_chunk_layout",
+  "reset_provenance": "benchmark_fixed_scene_without_original_demo_reset_sidecars",
+  "episode": 1,
+  "dataset": "g1-dex3-scene13",
+  "task": "IThorKitchenOpenFridge",
+  "scene_id": 13,
+  "scene_seed": 0,
+  "has_physical_controller": true,
+  "target_joint": "refrigerator_14a808d19515703c7e4cc20a5049143a_1_6_0_Mesh93c90bee1_3",
+  "target_door_geoms": 62,
+  "robot_finger_geoms": 28,
+  "initial_base_xy_m": [
+    -1.1765872524205554,
+    3.795169594106793
+  ],
+  "initial_success": false,
+  "settle_steps": 0,
+  "steps": 231,
+  "ever_success": true,
+  "success_at_end": true,
+  "door_open_at_end": true,
+  "first_open_step": 177,
+  "finger_door_contact_frames": 50,
+  "peak_base_displacement_m": 0.154586081334257,
+  "sonic_action_layout": "native80"
+}
