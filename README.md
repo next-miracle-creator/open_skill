@@ -19,8 +19,12 @@ Co-NaMa 的物理 OPEN 与 ManiBridge 开发仓库。这里采集开门示范，
 
 ## 文档
 
-- [仓库结构与职责](docs/ARCHITECTURE.md)
-- [资产清单与运行方法](docs/REPRODUCIBILITY.md)
-- [数据、共同训练与 ManiBridge 评测](docs/DATA_AND_EVALUATION.md)
-- [接回 Co-NaMa](docs/CONAMA_INTEGRATION.md)
-- [研究与部署决策](docs/DECISIONS.md)
+| 文档 | 内容 |
+| --- | --- |
+| [仓库结构与职责](docs/ARCHITECTURE.md) | 代码边界、与主仓的分工、实际开发和验收顺序 |
+| [多服务器运行与交付](docs/MULTISERVER.md) | RTX 8000 采集、A100 训练、冻结与跨机器发布，环境和存储预算 |
+| [采集、共同训练和闭环测试](docs/DATA_AND_EVALUATION.md) | 两类门、六本体配置、动作与相机时钟、写盘、混合训练和冻结 |
+| [ManiBridge 设计与验收](docs/MANI_BRIDGE.md) | 冻结策略的配对成败、连续域评分、多峰提案、对照及搜索评价 |
+| [接回 Co-NaMa](docs/CONAMA_INTEGRATION.md) | 调用及回执、状态与观测、物理接入和 POMDP |
+| [公开资产与参考运行](docs/REPRODUCIBILITY.md) | 软件与来源版本，本机命令以及在新机器重建参考部署的办法 |
+| [历史证据](docs/REFERENCE_RESULTS.md) · [会话决策](docs/DECISIONS.md) | 已完成的源试验、失败、待验证项和设计演进 |

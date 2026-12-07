@@ -20,7 +20,7 @@ manifest = "checkpoints/pi05_base/google-release.json"
 source = "https://huggingface.co/ducido/pi05_atomic65_50k"
 revision = "7b4e1bd42038bab959a215418a7bd1e012b14b84"
 step = 35000
-data_manifest = "RoboCasa/demos/release-files.json"
+manifest = "checkpoints/pi05-atomic65-35000/release-files.json"
 
 [panda_human300]
 source = "https://huggingface.co/robocasa/robocasa365_checkpoints"
@@ -29,12 +29,19 @@ step = 75000
 
 [robocasa_open_demos]
 source = "https://huggingface.co/datasets/nvidia/PhysicalAI-Robotics-Manipulation-Kitchen-Demos"
+revision = "522e4ffa3bb9d9729f79b241c65fc9e589f2659c"
 release = "20250819"
+data_manifest = "RoboCasa/demos/release-files.json"
+
+[robocasa_mimicgen]
+mirror = "https://huggingface.co/datasets/ember-lab-berkeley/robocasa365-pretrain-mg"
+mirror_revision = "91e741f7b603d75cb17b3caae617a37927842b0c"
 data_manifest = "RoboCasa/demos/mimicgen-releases.json"
 
 [maniskill_hab]
 revision = "e9ff3d23496d38e4431c8d913e147ffa007f7f72"
 data = "https://huggingface.co/datasets/arth-shukla/MS-HAB-SetTable"
+data_revision = "3e58f01aa0fd8484de9b913fa8a1c6a099884fcf"
 maniskill_revision = "efd3cd9ad269c1d9c91f480092a22bde9c9c210c"
 sapien_release = "3.0.0b1"
 data_manifest = "ManiSkill-HAB/SetTable/fetch-hab-release-files.json"
@@ -44,8 +51,21 @@ repo = "https://github.com/Gamma-Robot/LocoManiLab"
 revision = "306d62dc9a271f717d56a41be52fd777b244cb6d"
 data = "https://huggingface.co/datasets/GammaRobotics/LocoManiLab"
 data_revision = "c046046d93583255fdd4643cb094f76434e4ae2f"
+sim_repo = "https://github.com/LocoManiLab/humanoid_benchmark"
 sim_revision = "2f96b798aa85e32444db582f4ca9bfdefe79c7f3"
+controller_repo = "https://github.com/LocoManiLab/g1_backend"
 controller_revision = "25d262a56a6f034e679c0f4bc6be63585233ad20"
 sonic = "v1_1"
 mujoco_release = "3.3.1"
 data_manifest = "LocoManiLab/demos/g1-open-replay-release-files.json"
+
+[nvidia_kinova]
+source = "https://huggingface.co/datasets/nvidia/PhysicalAI-Robotics-Manipulation-Kitchen"
+revision = "c8a2210e7e5a786d09184389bf502ad3f7d55bcc"
+data_manifest = "NVIDIA-Kinova/kinova-release-files.json"
+
+[g1_inspire_reference]
+source = "https://huggingface.co/humanoid-benchmark/pi05"
+revision = "aa0c7b5ea8543ed265f557718faa0d1198213236"
+release_path = "a3-fridge-open/b256/epoch-020"
+manifest = "checkpoints/g1-inspire-fridge-reference/release-files.json"
