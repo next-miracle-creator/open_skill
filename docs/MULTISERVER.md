@@ -6,17 +6,7 @@
 
 采集客户端和 Isaac worker 在同一台机器上通过 Unix socket 交互。训练机读取已发布的示范，评分机读取冻结策略的自主执行记录。不同运行使用独立的 `outputs/<任务>/<run_id>/` 目录。
 
-### 轻量环境的替代安装
-
-如果只有系统 Python 3.8 或 3.10，可在已有 uv 的联网机上执行下列命令，代替 README 中创建和安装环境的三行。Python 3.11 提供本仓使用的 `tomllib` 等标准库。新建的宿主客户端与 Isaac 自带解释器、OpenPI 环境分别使用。
-
-```bash
-uv venv --python 3.11 .venv/client
-source .venv/client/bin/activate
-uv pip install -e '.[media,assets]'
-```
-
-看到跳过视频测试时，检查 `python -m pip show imageio-ffmpeg` 与解释器路径。工具优先使用 PATH 中的 FFmpeg，找不到时使用 Python 包附带的二进制。采集需要 libx264。构建 Docker 镜像另需访问其上游，隔离网络可在兼容机器准备镜像后通过 `docker save` 和 `docker load` 转运。
+本页的 Python 命令默认在 OpenPI 容器内从仓库根执行。采集机运行通用数据工具时使用 Isaac 自带的 `/isaac-sim/python.sh`。跨机 rsync 在宿主执行。参见[两套 Docker 环境](DOCKER.md)。
 
 ### 训练快照
 
@@ -122,7 +112,7 @@ python -m tools.eval_open verify "$DATASET_DIR/open_skill/handoff_open_v1"
 
 ### 公开来源
 
-在宿主轻量环境使用 `python -m tools.open_data sources --plan`，也可以在后面追加一个或多个来源名。它以实际配置展开路径，按文件大小估算缺失量，不联网、不创建目录。多行同名代表同一来源的不同清单。容量按当前清单汇总，未计解包、临时文件和训练输出。
+在 OpenPI 容器内使用 `python -m tools.open_data sources --plan`，也可以在后面追加一个或多个来源名。它以实际配置展开路径，按文件大小估算缺失量，不联网、不创建目录。多行同名代表同一来源的不同清单。容量按当前清单汇总，未计解包、临时文件和训练输出。
 
 | 来源名 | 目标位置 | 约占空间 | 用途 |
 | --- | --- | ---: | --- |
@@ -134,10 +124,9 @@ python -m tools.eval_open verify "$DATASET_DIR/open_skill/handoff_open_v1"
 | `maniskill_hab` | `$DATASET_DIR/ManiSkill-HAB/` | 14.5 GiB | Fetch 示范和源端仿真资产 |
 | `nvidia_kinova` | `$DATASET_DIR/NVIDIA-Kinova/` | 3.6 GiB | 可选参考数据 |
 
-基座与分词器分别准备。宿主工具在未设置 `OPENPI_DATA_HOME` 时使用仓库下的 `.venv/openpi-cache`。直接在宿主运行 OpenPI 时也要显式导出该变量，避免上游库使用另一个默认缓存。Docker 示例使用同一目录。
+基座与分词器分别准备。OpenPI 启动脚本已将 `OPENPI_DATA_HOME` 指向工作树下的 `.venv/openpi-cache`，仅用于缓存模型资源。
 
 ```bash
-export OPENPI_DATA_HOME="$(pwd -P)/.venv/openpi-cache"
 python -m tools.open_data sources --plan pi05_base tokenizer
 python -m tools.open_data sources --download pi05_base tokenizer
 ```
@@ -152,6 +141,7 @@ mkdir -p checkpoints/pi05_base "$OPENPI_DATA_HOME/big_vision" "$DATASET_DIR/Loco
 rsync -a --partial source:/srv/open_skill/checkpoints/pi05_base/ checkpoints/pi05_base/
 rsync -a --partial source:/srv/open_skill/.venv/openpi-cache/big_vision/paligemma_tokenizer.model "$OPENPI_DATA_HOME/big_vision/"
 rsync -a --partial source:/srv/datasets/LocoManiLab/demos/ "$DATASET_DIR/LocoManiLab/demos/"
+# 同步后，在 OpenPI 容器内检查
 python -m tools.open_data sources pi05_base tokenizer locomanilab_dex3
 ```
 
@@ -159,7 +149,7 @@ python -m tools.open_data sources pi05_base tokenizer locomanilab_dex3
 
 ### 项目采集数据
 
-1. 采集端检查、回放、审核指定门和观测，再用 `tools.open_data publish` 在有写权限的宿主或数据处理进程发布。默认 Docker 示例对数据根只读，发布时另挂可写的项目数据子目录。同一文件系统内以目录改名发布，正式版本含 `dataset.json` 和 `SHA256SUMS`。 [采集、回放和转换命令](ISAAC_OPEN.md#检查回放与转换)
+1. 采集端检查、回放、审核指定门和观测，再用 `tools.open_data publish` 在有项目数据目录写权限的容器内发布。同一文件系统内以目录改名发布，正式版本含 `dataset.json` 和 `SHA256SUMS`。 [采集、回放和转换命令](ISAAC_OPEN.md#检查回放与转换)
 2. 共享挂载直接读正式版本。独立服务器将整个快照同步到本机暂存区，通过校验后再改名。下例的 `collector` 和 `/srv/datasets` 是来源机器的别名和数据根，接收方使用自己的 `DATASET_DIR`。物理回放所需 USD 另外按 `job.json` 的相对数据路径同步。
 
 ```bash
@@ -168,7 +158,7 @@ version=isaac_open_v1
 mkdir -p "$DATASET_DIR/open_skill/.incoming/$version"
 if rsync -a --partial "collector:/srv/datasets/open_skill/$version/" \
     "$DATASET_DIR/open_skill/.incoming/$version/" &&
-    python -m tools.open_data verify "$DATASET_DIR/open_skill/.incoming/$version"; then
+    docker exec -w "$REPO_DIR" open-skill-openpi python -m tools.open_data verify "$DATASET_DIR/open_skill/.incoming/$version"; then
   test ! -e "$DATASET_DIR/open_skill/$version" &&
     mv -T "$DATASET_DIR/open_skill/.incoming/$version" "$DATASET_DIR/open_skill/$version"
 fi

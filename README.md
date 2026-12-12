@@ -4,29 +4,40 @@
 
 ## 新服务器快速开始
 
-在 Linux 上通过 Git 获取仓库后，进入 `open_skill/` 根目录。准备 Python 3.11（含 venv 和 pip），将 `DATASET_DIR` 设为本机数据根，例如包含 `ROBOTS/` 和 `open_skill/` 的目录。只调试代码时可以用空目录。
+默认使用 Docker。宿主已配置 NVIDIA 驱动和 Container Toolkit 时，在仓库根设置两个路径，按服务器用途选择一套环境。已有镜像可跳过 build。
 
 ```bash
-export DATASET_DIR="$HOME/datasets"  # 已挂载数据盘时改成实际路径
-mkdir -p "$DATASET_DIR" outputs checkpoints
-python3.11 -m venv .venv/client
-source .venv/client/bin/activate
-python -m pip install -e '.[media,assets]'
-python -m unittest discover -s test -v
+export REPO_DIR="$(pwd -P)"
+export DATASET_DIR=/data0/dataset  # 换成本机已有的数据根
+mkdir -p -m 2775 outputs
 ```
 
-测试用临时合成数据，覆盖轨迹录制、回放、取窗和交接记录。看到 `OK` 后即可在本机调试这些功能，无需 GPU、Docker 或真实资产。下次登录只需进入仓库，设置 `DATASET_DIR` 并激活环境。[其他 Python 安装方式](docs/MULTISERVER.md#轻量环境的替代安装)
+**RTX 采集机 · Isaac Sim 5.1**　确认接受 NVIDIA 许可后执行。
+
+```bash
+tools/docker_isaacsim.sh build
+ACCEPT_EULA=Y tools/docker_isaacsim.sh run
+```
+
+**训练、推理和 ManiBridge · OpenPI**
+
+```bash
+tools/docker.sh build
+tools/docker.sh run
+```
+
+进入容器后执行 `cd "$REPO_DIR"`。两个目录均按宿主原路径挂载，无需在宿主安装 Python。Isaac 容器使用 `/isaac-sim/python.sh`，OpenPI 容器使用 `python`。[启动 worker、连接客户端与重新进入容器](docs/DOCKER.md)
 
 ## 按任务准备资源
 
 | 开发任务 | 本机需要什么 | 从哪里开始 |
 | --- | --- | --- |
-| RTX 采集 | [Isaac Sim 5.1](docs/DOCKER.md#isaac-sim-51)、一款物理本体、场景与相机配置 | 运行 `python -m tools.preflight` 查看 USD 路径，再[配置并检查一条作业](docs/ISAAC_OPEN.md#从空数据根准备采集机) |
+| RTX 采集 | [Isaac Sim 5.1](docs/DOCKER.md#isaac-sim-51)、一款物理本体、场景与相机配置 | 运行 `/isaac-sim/python.sh -m tools.preflight` 查看 USD 路径，再[配置并检查一条作业](docs/ISAAC_OPEN.md#从空数据根准备采集机) |
 | A100 训练 | [示范数据](docs/MULTISERVER.md#项目采集数据)、π₀.₅ 基座、分词器、[OpenPI 环境](docs/DOCKER.md#openpi-训练与推理) | 先[读取一个训练窗口](docs/MULTISERVER.md#训练快照)，模型初始化入口为 `python -m src.pi05 --help` |
 | 自主闭环 | 采集环境、[候选或冻结策略](docs/MULTISERVER.md#模型部署包)、本体推理回调 | 用 [`batch --policy`](docs/ISAAC_OPEN.md#分片和重试) 记录执行结果 |
 | ManiBridge 离线 | [同门多起点的成败记录和选位前观测](docs/MULTISERVER.md#自主执行和交接记录) | 用 `python -m tools.eval_open summary outputs/handoff_open/run-a` 汇总已有运行，无需 Isaac 或基座 |
 
-公开资源可直接使用已有目录，或用 `curl` 按需下载。[资源位置与容量](docs/MULTISERVER.md#公开来源)
+在 OpenPI 容器中按需准备公开资源。已有副本可直接使用。[资源位置与容量](docs/MULTISERVER.md#公开来源)
 
 ```bash
 python -m tools.open_data sources --plan                           # 查看缺项，不下载
@@ -42,7 +53,7 @@ python -m tools.open_data sources --download pi05_base tokenizer   # 仅训练�
 | 文档 | 内容 |
 | --- | --- |
 | [仓库结构与职责](docs/ARCHITECTURE.md) | 代码边界、与主仓的分工、实际开发和验收顺序 |
-| [Docker 环境](docs/DOCKER.md) | 独立 Isaac Sim 5.1 和 OpenPI 环境配方，按需同路径挂载 |
+| [Docker 环境](docs/DOCKER.md) | 两套环境的构建、启动、挂载与调试 |
 | [Isaac OPEN 执行与资源](docs/ISAAC_OPEN.md) | worker、机器人资产、任务配置、采集和原生命令回放 |
 | [多服务器运行与交付](docs/MULTISERVER.md) | RTX 8000 采集、A100 训练、冻结与跨机器发布，环境和存储预算 |
 | [采集、共同训练和闭环测试](docs/DATA_AND_EVALUATION.md) | 两类门、五款本体配置、动作与相机时钟、写盘、混合训练和冻结 |

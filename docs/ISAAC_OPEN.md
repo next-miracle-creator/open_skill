@@ -4,11 +4,11 @@
 
 ## 从空数据根准备采集机
 
-以 Fetch 为例，在宿主客户端环境操作。先执行 `python -m tools.preflight`，对照下表选择一款机器人。它只检查顶层 USD 文件是否存在。当前 Git 没有附带可直接开门的场景，五款资产的当前验证程度也不同。
+以 Fetch 为例。宿主准备资产和配置，进入 Isaac 容器后从仓库根运行 Python 命令。先执行 `/isaac-sim/python.sh -m tools.preflight`，对照下表选择一款机器人。它只检查顶层 USD 文件是否存在。当前 Git 没有附带可直接开门的场景，五款资产的当前验证程度也不同。
 
 1. 由资产提供方准备本体物理 USD 包、带活动铰链和把手碰撞的场景包、部署相机标定，以及匹配的控制端。只做初态检查可以暂不接教师。若数据卷已有这些文件，跳过复制。
 2. 按文件中的实际路径绑定作业，保留 `profile` 相对于作业文件的位置。示例中的 `local_kitchen.usda`、门路径、标定、工具相机和初始姿态均为模板。若场景已含机器人，去掉额外的 `[[assets]]`，直接填写场景中的 robot prim。
-3. 静态预检返回 `issues: []` 后再准备 GPU 环境。用独立的 `inspect` 会话确认关节、双路图像和闭门初态，最后才接程序教师和接触回放。仅有搜索配置或上游 Fetch 示范无法替代这一步。
+3. 静态预检返回 `issues: []` 后再启动物理进程。用独立的 `inspect` 会话确认关节、双路图像和闭门初态，最后才接程序教师和接触回放。仅有搜索配置或上游 Fetch 示范无法替代这一步。
 
 ```bash
 # 示例假设源机提供了这两份资产包，替换 SSH 别名及源路径。
@@ -18,15 +18,16 @@ rsync -a --partial source:/srv/datasets/open_skill/assets/ "$DATASET_DIR/open_sk
 
 # 在 config 内复制，确保 robots/fetch.toml 相对路径仍有效。
 cp -n config/isaac_open.example.toml config/fetch-cabinet.toml
-# 编辑 config/fetch-cabinet.toml 完成场景绑定后再运行。
-python -m tools.preflight --job config/fetch-cabinet.toml
+# 编辑配置后，在 Isaac 容器中执行。
+cd "$REPO_DIR"
+/isaac-sim/python.sh -m tools.preflight --job config/fetch-cabinet.toml
 ```
 
 若 USD 包内部引用其他路径或含绝对路径，须补齐引用或在源端重新导出为可转运的相对引用。`DATASET_DIR` 只解析作业和本体配置，不改写 USD 内部引用。运行所需的局部场景与资产由各端直接提供，独立采集无需 Mapping 或完整 ObjectNav episode。
 
 ## 在服务器上准备什么
 
-1. 检出 `open_skill`，准备本仓 Isaac 5.1 环境。客户端用 Python 3.11 和 NumPy，录像使用客户端环境的 FFmpeg。OpenPI 由策略进程按自己的配方准备。
+1. 检出 `open_skill`，准备本仓 Isaac 5.1 环境。程序教师和录制可在同一容器另开终端。OpenPI 推理客户端在 OpenPI 容器中运行。
 2. 准备局部场景 USD、本体物理 USD、门资产及引用的碰撞、网格、材质和纹理。保持各资产包内部的相对路径。可以挂载已经准备好的共享资产目录。场景以米为长度单位，Z 轴向上。机器人和门必须是两个实际存在的 PhysX articulation，门扇由可转动铰链连接。
 3. 从[任务配置示例](../config/isaac_open.example.toml)建立一个实际作业。`articulation` 指向带 `PhysicsArticulationRootAPI` 的真实 USD prim，可能位于资产挂载点下面，例如 Fetch 的 `base_link`。配置还需填写传感器标定、原生命令关节列表与门的开闭判据。关节驱动须与位置、速度或力矩命令匹配。场景可已包含所有资产，也可用 `[[assets]]` 引用独立资产包。相对路径以配置文件为基准，支持用 `$DATASET_DIR` 等环境变量引用宿主挂载。机器人初态可用 USD 默认值或作业中的根位姿与关节姿态。
 
@@ -43,7 +44,7 @@ python -m tools.preflight --job config/fetch-cabinet.toml
 
 ## 运行与重放
 
-两端都在本仓根目录执行，并使用本服务器的 `DATASET_DIR`，默认 `/data0/dataset`。worker 用 Isaac 的 Python 启动，客户端用具有 NumPy、FFmpeg 和所选策略依赖的环境。默认 socket 为仓库内的 `outputs/isaac-open.sock`。分容器时按相同绝对路径挂载仓库和数据根。并发 worker 各自用 `--socket` 指定地址。
+按 [Docker 启动说明](DOCKER.md#isaac-sim-51) 打开两个终端。两端都在本仓根目录执行，并使用本服务器的 `DATASET_DIR`，默认 `/data0/dataset`。worker 用 Isaac 的 Python 启动，客户端用具有 NumPy、FFmpeg 和所选策略依赖的环境。默认 socket 为仓库内的 `outputs/isaac-open.sock`。分容器时按相同绝对路径挂载仓库和数据根。并发 worker 各自用 `--socket` 指定地址。
 
 ```bash
 # Isaac 进程
@@ -52,14 +53,14 @@ python -m tools.preflight --job config/fetch-cabinet.toml
 
 ```bash
 # 客户端，先核对真实关节顺序、相机与门的初态。
-python -m tools.isaac_open --job config/fetch-cabinet.toml inspect
+/isaac-sim/python.sh -m tools.isaac_open --job config/fetch-cabinet.toml inspect
 ```
 
 命令行客户端结束时会关闭本次 worker 会话。可在同一 worker 会话里通过 `WorkerClient` 连续调用 `reset`，批量执行多门、多本体或多起点。Unix socket 由容器用户和共享组拥有。
 
 ```bash
 # 换一次 worker 会话后，使用同本体同配置的原生命令重放并记录。
-python -m tools.isaac_open --job config/fetch-cabinet.toml collect \
+/isaac-sim/python.sh -m tools.isaac_open --job config/fetch-cabinet.toml collect \
   --commands /absolute/path/to/native-commands.npz --output outputs/isaac_open/fetch-command-diagnostic
 ```
 
@@ -80,17 +81,17 @@ python -m tools.isaac_open --job config/fetch-cabinet.toml collect \
 ```bash
 # TEACHER_CALLBACK 指向模块中的单步教师回调。命令回放属于核查证据。
 episode=outputs/isaac_open/fetch-cabinet-001
-python -m tools.isaac_open --job config/fetch-cabinet.toml collect \
+/isaac-sim/python.sh -m tools.isaac_open --job config/fetch-cabinet.toml collect \
   --controller "$TEACHER_CALLBACK" --steps 400 --output "$episode"
-python -m tools.open_data check "$episode"
+/isaac-sim/python.sh -m tools.open_data check "$episode"
 
 # Isaac worker 准备好后，重新执行原生命令，并保留一条独立的实测记录。
-python -m tools.isaac_open replay "$episode" --output outputs/isaac_open/fetch-cabinet-replay-001
-python -m tools.open_data compare "$episode" outputs/isaac_open/fetch-cabinet-replay-001 --replay
+/isaac-sim/python.sh -m tools.isaac_open replay "$episode" --output outputs/isaac_open/fetch-cabinet-replay-001
+/isaac-sim/python.sh -m tools.open_data compare "$episode" outputs/isaac_open/fetch-cabinet-replay-001 --replay
 
 # 核实原轨迹与回放的指定门结果和画面后，发布明确选中的样本。
-python -m tools.open_data publish isaac_open_v1 --train "$episode"
-python -m tools.open_data verify "$DATASET_DIR/open_skill/isaac_open_v1"
+/isaac-sim/python.sh -m tools.open_data publish isaac_open_v1 --train "$episode"
+/isaac-sim/python.sh -m tools.open_data verify "$DATASET_DIR/open_skill/isaac_open_v1"
 ```
 
 `check` 校验动作、状态、模拟时间、实际铰链和终局的一致性，解码 RGB 核对尺寸、帧数和时间戳，检查配置要求的深度文件。失败轨迹也可检查。`replay` 复跑原命令，生成一次新的执行及终局。`compare` 验证相同的作业与测量关节布局，报告实测交接差、首次达到开与稳定开条件的步数、实际退出构型和终局。在 `--replay` 模式，命令序列或终局开／闭、成功标志不一致时退出码为 1。报告初态偏差供实验者按其控制精度判断。`compare` 可用于教师与自主策略，比较时省略 `--replay`。图像验收用 `check` 单独完成。
@@ -105,7 +106,7 @@ python -m tools.open_data verify "$DATASET_DIR/open_skill/isaac_open_v1"
 
 ### 配置与静态检查
 
-在仓库根运行 `python -m tools.preflight` 查看五个配置。作业顶层的 `profile` 相对于作业文件。`@robot` 展开成该配置的资产路径，默认采用配置的关节顺序，控制频率和必需视角必须一致。记录时将配置嵌入 `job.json`，以后按原记录重放。原先内联的单文件作业仍可单条运行。
+在仓库根运行 `/isaac-sim/python.sh -m tools.preflight` 查看五个配置。作业顶层的 `profile` 相对于作业文件。`@robot` 展开成该配置的资产路径，默认采用配置的关节顺序，控制频率和必需视角必须一致。记录时将配置嵌入 `job.json`，以后按原记录重放。原先内联的单文件作业仍可单条运行。
 
 - `reference` 表示已有资源仅供参考。补齐可动末端与实际控制后，为真实物理配置使用新标识。批量采集与打包不接受参考配置。
 - `candidate` 允许验证。当前 Fetch 与 G1 属于此类。Fetch 腕部相机需要实际标定。G1 的 `sonic_dex3` 对应 `64+7+7`，作业另填实际解码后的电机关节组。程序教师与策略回调都应返回包含两层命令的 `ControlSample`。原生命令回放继续只用 `commands.npz`。
@@ -113,7 +114,7 @@ python -m tools.open_data verify "$DATASET_DIR/open_skill/isaac_open_v1"
 - 当前将单臂工具视角映到右腕槽，双臂模板暂取右侧，20 Hz 或 50 Hz 下执行前缀暂取五步。均为配置默认值。部署时以实际标定和验证过的命令为准。轮式模板按所列位置关节顺序发送绝对目标，`linear` 中关节用米，其余用弧度。低层身体维持由执行栈负责。
 
 ```bash
-python -m tools.preflight --job config/isaac_open.example.toml
+/isaac-sim/python.sh -m tools.preflight --job config/isaac_open.example.toml
 ```
 
 示例引用的 `$DATASET_DIR/open_skill/assets/local_kitchen.usda` 需自行准备，也可以直接换成真实场景。静态检查不展开 USD 依赖，无法判定碰撞体、关节行程和相机外参。使用 `inspect` 核实后再执行。
@@ -124,10 +125,10 @@ python -m tools.preflight --job config/isaac_open.example.toml
 
 ```bash
 # 两台机器使用相同清单。第二台取 --index 1，各自启动本机 worker。
-python -m tools.isaac_open batch config/collection.toml --shards 2 --index 0 \
+/isaac-sim/python.sh -m tools.isaac_open batch config/collection.toml --shards 2 --index 0 \
   --controller "$TEACHER_FACTORY" --steps 400 --output outputs/isaac_open/run-a
 
-# 闭环验收的独立批次，另起 worker 会话。
+# 闭环验收另起 Isaac worker 会话，在 OpenPI 容器中运行以下命令。
 python -m tools.isaac_open batch "$EVAL_PLAN" --policy "$POLICY_FACTORY" \
   --package checkpoints/open_candidate_a --steps 400 --output outputs/open_eval/run-a
 ```
@@ -145,8 +146,8 @@ python -m tools.isaac_open batch "$EVAL_PLAN" --policy "$POLICY_FACTORY" \
 ```
 
 ```bash
-python -m tools.open_data publish isaac_open_run_a --review outputs/isaac_open/run-a/review.jsonl
-python -m tools.open_data verify "$DATASET_DIR/open_skill/isaac_open_run_a"
+/isaac-sim/python.sh -m tools.open_data publish isaac_open_run_a --review outputs/isaac_open/run-a/review.jsonl
+/isaac-sim/python.sh -m tools.open_data verify "$DATASET_DIR/open_skill/isaac_open_run_a"
 ```
 
 可多次指定 `--review`。对抽检样本填写 `replay` 后工具检查重放来源、命令一致和终局，未抽检样本省略该字段。初态偏差与视觉核验保留在 `review_id` 对应记录。每个版本单次发布，独立分片在训练机一起校验。[跨机读取与验收](MULTISERVER.md#训练快照)
