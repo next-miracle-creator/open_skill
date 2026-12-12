@@ -2,6 +2,28 @@
 
 本仓提供 Isaac Sim 5.1 worker、Unix socket 客户端、机器人部署定义和采集入口。环境从 NVIDIA 官方基础镜像准备。worker 持有真实的 PhysX 场景、机器人和门，客户端可以分别运行程序教师、已有本体控制适配、原生命令重放，或加载联合微调后的策略。ManiBridge 使用同一执行接口在不同初始构型上记录真实开门结果。 [容器准备](DOCKER.md#isaac-sim-51)
 
+## 从空数据根准备采集机
+
+以 Fetch 为例，在宿主客户端环境操作。先执行 `python -m tools.preflight`，对照下表选择一款机器人。它只检查顶层 USD 文件是否存在。当前 Git 没有附带可直接开门的场景，五款资产的当前验证程度也不同。
+
+1. 由资产提供方准备本体物理 USD 包、带活动铰链和把手碰撞的场景包、部署相机标定，以及匹配的控制端。只做初态检查可以暂不接教师。若数据卷已有这些文件，跳过复制。
+2. 按文件中的实际路径绑定作业，保留 `profile` 相对于作业文件的位置。示例中的 `local_kitchen.usda`、门路径、标定、工具相机和初始姿态均为模板。若场景已含机器人，去掉额外的 `[[assets]]`，直接填写场景中的 robot prim。
+3. 静态预检返回 `issues: []` 后再准备 GPU 环境。用独立的 `inspect` 会话确认关节、双路图像和闭门初态，最后才接程序教师和接触回放。仅有搜索配置或上游 Fetch 示范无法替代这一步。
+
+```bash
+# 示例假设源机提供了这两份资产包，替换 SSH 别名及源路径。
+mkdir -p "$DATASET_DIR/ROBOTS/imported/fetch_physics" "$DATASET_DIR/open_skill/assets"
+rsync -a --partial source:/srv/datasets/ROBOTS/imported/fetch_physics/ "$DATASET_DIR/ROBOTS/imported/fetch_physics/"
+rsync -a --partial source:/srv/datasets/open_skill/assets/ "$DATASET_DIR/open_skill/assets/"
+
+# 在 config 内复制，确保 robots/fetch.toml 相对路径仍有效。
+cp -n config/isaac_open.example.toml config/fetch-cabinet.toml
+# 编辑 config/fetch-cabinet.toml 完成场景绑定后再运行。
+python -m tools.preflight --job config/fetch-cabinet.toml
+```
+
+若 USD 包内部引用其他路径或含绝对路径，须补齐引用或在源端重新导出为可转运的相对引用。`DATASET_DIR` 只解析作业和本体配置，不改写 USD 内部引用。运行所需的局部场景与资产由各端直接提供，独立采集无需 Mapping 或完整 ObjectNav episode。
+
 ## 在服务器上准备什么
 
 1. 检出 `open_skill`，准备本仓 Isaac 5.1 环境。客户端用 Python 3.11 和 NumPy，录像使用客户端环境的 FFmpeg。OpenPI 由策略进程按自己的配方准备。

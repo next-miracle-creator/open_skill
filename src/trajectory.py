@@ -1,6 +1,7 @@
 """Validate and convert recorded physical OPEN episodes."""
 
 from dataclasses import dataclass
+from functools import cache
 import json
 from pathlib import Path
 import shutil
@@ -77,11 +78,24 @@ def ffmpeg():
     return imageio_ffmpeg.get_ffmpeg_exe()
 
 
+@cache
+def sync_options(executable):
+    # Older distro builds only support -vsync. Current builds may remove it.
+    help_text = subprocess.check_output(
+        [executable, "-hide_banner", "-h", "full"], stderr=subprocess.STDOUT, text=True, errors="replace")
+    if "-fps_mode" in help_text:
+        return ("-fps_mode", "passthrough")
+    if "-vsync" in help_text:
+        return ("-vsync", "0")
+    raise RuntimeError(f"{executable}: no timestamp passthrough mode")
+
+
 def check_video(path, size, frames, fps):
+    executable = ffmpeg()
     # Frame hashes avoid buffering large decoded images in the client process.
     probe = subprocess.run(
-        [ffmpeg(), "-nostdin", "-v", "error", "-xerror", "-i", str(path),
-         "-map", "0:v:0", "-vsync", "0", "-f", "framemd5", "-"],
+        [executable, "-nostdin", "-v", "error", "-xerror", "-i", str(path),
+         "-map", "0:v:0", *sync_options(executable), "-f", "framemd5", "-"],
         check=True, capture_output=True, text=True,
     )
     lines = probe.stdout.splitlines()

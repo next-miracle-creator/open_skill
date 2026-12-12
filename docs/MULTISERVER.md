@@ -1,23 +1,47 @@
 # 多服务器开发与交付
 
-## 并行开发前的整理方案
+## 代码交付
 
-所有角色从同一 Git 提交开发。服务器可按各自的仓库路径与 `DATASET_DIR` 工作。同一作业的容器和宿主使用相同绝对路径。独立物理实验需要本仓、对应资产与控制端，完整搜索接入单独进行。[目录和职责](ARCHITECTURE.md) · [Docker 环境](DOCKER.md)
-
-未配置远程仓库时可以从仓库根导出 Git bundle。将文件传到另一台服务器后，在该机按以下方式检出。Git 只携带代码、环境配方、配置、版本清单、文档和小型证据。
+每台机器使用独立 Git 工作树和本机数据根。若暂无远程仓库，源机在 `open_skill` 根目录运行以下命令，将生成的版本目录传给接收机，再按 [README 快速开始](../README.md#新服务器快速开始) 操作。bundle 仅包含 `main` 已提交的历史。接收机核对提交号，后续推送代码需另配可写 Git 远程。
 
 ```bash
-# 源机
-git rev-parse HEAD
-git bundle create ../open_skill.bundle main
-# 接收机，在项目父目录
-git clone -b main /path/to/open_skill.bundle open_skill
-cd open_skill
-git rev-parse HEAD
-export DATASET_DIR=/path/to/datasets
+version=$(git rev-parse --short main)
+dest="outputs/distribution/$version"
+mkdir -p "$dest"
+git bundle create "$dest/open_skill.bundle" main
+git bundle verify "$dest/open_skill.bundle"
+(cd "$dest" && sha256sum open_skill.bundle > SHA256SUMS)
 ```
 
-共享开发使用 Git 提交交换代码。实际运行记录提交、资产和数据版本，修改过的代码另附补丁。各端的运行目录按 `run_id` 隔离。一个 worker 只接一个客户端连接，批次内连续 reset。跨机用文件交付，同机进程用 Unix socket。不要把 socket 放到跨主机共享目录上供多机共用。
+同一作业的宿主和容器保持相同的绝对路径。采集端通过本机 Unix socket 交互，跨机交付使用版本目录。训练、评测和评分进程各自记录代码提交、输入版本和运行配置。运行目录按 `run_id` 隔离。
+
+### 轻量环境的替代安装
+
+如果只有系统 Python 3.8 或 3.10，可在已有 uv 的联网机上执行下列命令，代替 README 中创建和安装环境的三行。Python 3.11 提供本仓使用的 `tomllib` 等标准库。新建的宿主客户端与 Isaac 自带解释器、OpenPI 环境分别使用。
+
+```bash
+uv venv --python 3.11 .venv/client
+source .venv/client/bin/activate
+uv pip install -e '.[media,assets]'
+```
+
+若目标机无法访问 PyPI，在有网、同架构、相容 Linux 和 Python 3.11 的机器先准备离线包，包含 editable 构建依赖。将 `wheels/` 与代码一起转运，保持它在仓库外。目标机仍需预装 Python 3.11 与 venv。
+
+```bash
+# 有网机
+python3.11 -m pip download --only-binary=:all: -d wheels \
+  'setuptools>=64' wheel numpy google-crc32c imageio-ffmpeg
+(cd wheels && sha256sum *.whl > SHA256SUMS)
+
+# 接收机，从仓库根执行。假设 wheels 与 open_skill 平级。
+(cd ../wheels && sha256sum -c SHA256SUMS)
+python3.11 -m venv .venv/client
+source .venv/client/bin/activate
+python -m pip install --no-index --find-links "$(pwd -P)/../wheels" -e '.[media,assets]'
+python -m unittest discover -s test -v
+```
+
+看到跳过视频测试时，检查 `python -m pip show imageio-ffmpeg` 与解释器路径。工具优先使用 PATH 中的 FFmpeg，找不到时使用 Python 包附带的二进制。采集需要 libx264。构建 Docker 镜像另需访问其上游，隔离网络可在兼容机器准备镜像后通过 `docker save` 和 `docker load` 转运。
 
 ### 训练快照
 
@@ -123,15 +147,40 @@ python -m tools.eval_open verify "$DATASET_DIR/open_skill/handoff_open_v1"
 
 ### 公开来源
 
-每个来源的文件名、发布地址和校验值以 Git 中的 `config/manifests/` 为准。普通检查仅核对大小，`--hash` 重算摘要。`--download` 对缺失和大小不符的文件先下载到临时目录，校验通过后才替换，配合 `--hash` 也可修复同大小损坏文件。下载需要 curl 和相应网络权限。Google 基座使用固定 generation 与 CRC32C，需要 `google-crc32c`。基座单独指定，默认无参数只查数据。
+在宿主轻量环境使用 `python -m tools.open_data sources --plan`，也可以在后面追加一个或多个来源名。它以实际配置展开路径，按文件大小估算缺失量，不联网、不创建目录。多行同名代表同一来源的不同清单。容量按当前清单汇总，未计解包、临时文件和训练输出。
+
+| 来源名 | 目标位置 | 约占空间 | 用途 |
+| --- | --- | ---: | --- |
+| `tokenizer` | `$OPENPI_DATA_HOME/big_vision/paligemma_tokenizer.model` | 4.1 MiB | OpenPI 文本编码 |
+| `pi05_base` | 仓库 `checkpoints/pi05_base/` | 11.6 GiB | 共同微调的初始化 |
+| `locomanilab_dex3` | `$DATASET_DIR/LocoManiLab/demos/` | 143 MiB | G1 示范，不包含 SONIC 控制器 |
+| `robocasa_open_demos` | `$DATASET_DIR/RoboCasa/demos/` | 1.0 GiB | 人工示范 tar |
+| `robocasa_mimicgen` | 同上 | 23.4 GiB | 生成示范归档与索引 |
+| `maniskill_hab` | `$DATASET_DIR/ManiSkill-HAB/` | 14.5 GiB | Fetch 示范和源端仿真资产 |
+| `nvidia_kinova` | `$DATASET_DIR/NVIDIA-Kinova/` | 3.6 GiB | 可选参考数据 |
+
+基座与分词器分别准备。宿主工具在未设置 `OPENPI_DATA_HOME` 时使用仓库下的 `.venv/openpi-cache`。直接在宿主运行 OpenPI 时也要显式导出该变量，避免上游库使用另一个默认缓存。Docker 示例使用同一目录。权重校验使用固定 generation 及 CRC32C，分词器按 SHA256 校验。上游示范按清单逐项核对。
 
 ```bash
-python -m tools.open_data sources
-python -m tools.open_data sources --download --hash locomanilab_dex3
-python -m tools.open_data sources --download --hash pi05_base
+export OPENPI_DATA_HOME="$(pwd -P)/.venv/openpi-cache"
+python -m tools.open_data sources --plan pi05_base tokenizer
+python -m tools.open_data sources --download --hash pi05_base tokenizer
 ```
 
-其他可选来源为 `robocasa_open_demos`、`robocasa_mimicgen`、`maniskill_hab`、`nvidia_kinova`。有共享副本时优先用 `rsync -a --partial` 同步所需来源子目录，保持上游内部相对路径。RoboCasa 归档按来源准备解包空间，仿真资产、额外 SDK 和 SONIC 控制权重单独准备。[来源和参考环境](REPRODUCIBILITY.md)
+下载需要 curl。命令使用临时文件，校验后才替换目标，同一命令可重跑。无 `--download` 时仅检查，缺失或不符会返回非零状态。`--hash` 额外读取已存在文件的内容，可识别同大小损坏。`sources` 不指定来源时默认检查全部示范数据。需要下载时建议始终指明来源。
+
+**已有副本时按目录传输。** 下例假设 `source` 为 SSH 别名，源代码目录为 `/srv/open_skill`、数据根为 `/srv/datasets`。只传需要的输入。共享数据卷直接跳过相应的复制。切勿将整份虚拟环境从一台机器搬到另一台。
+
+```bash
+export OPENPI_DATA_HOME="$(pwd -P)/.venv/openpi-cache"
+mkdir -p checkpoints/pi05_base "$OPENPI_DATA_HOME/big_vision" "$DATASET_DIR/LocoManiLab/demos"
+rsync -a --partial source:/srv/open_skill/checkpoints/pi05_base/ checkpoints/pi05_base/
+rsync -a --partial source:/srv/open_skill/.venv/openpi-cache/big_vision/paligemma_tokenizer.model "$OPENPI_DATA_HOME/big_vision/"
+rsync -a --partial source:/srv/datasets/LocoManiLab/demos/ "$DATASET_DIR/LocoManiLab/demos/"
+python -m tools.open_data sources --hash pi05_base tokenizer locomanilab_dex3
+```
+
+上述下载不包括目标 Isaac 物理资产、机器人驱动、候选部署包和训练快照。RoboCasa 归档按源任务解包，SDK 与控制器另见[参考环境](REPRODUCIBILITY.md)。采集资源见[配置采集机](ISAAC_OPEN.md#从空数据根准备采集机)。
 
 ### 项目采集数据
 

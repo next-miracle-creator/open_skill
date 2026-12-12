@@ -3,6 +3,7 @@
 import argparse
 import base64
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -51,54 +52,60 @@ def download(path, entry):
         pending.replace(path)
 
 
+def source_groups(name, spec):
+    """Resolve manifests with the same destination rules for planning and downloading."""
+    if name == "tokenizer":
+        cache = Path(os.environ.get("OPENPI_DATA_HOME", CONFIG.parent / ".venv/openpi-cache"))
+        yield "config/sources.toml", cache.expanduser().resolve(), [spec]
+    elif name == "pi05_base":
+        items = json.loads((CONFIG.parent / spec["manifest"]).read_text())
+        entries = [
+            {"path": item["name"].removeprefix("checkpoints/pi05_base/"),
+             "bytes": int(item["size"]), "digest_type": "crc32c", "digest": item["crc32c"],
+             "url": f"https://storage.googleapis.com/openpi-assets/{item['name']}?generation={item['generation']}"}
+            for item in items
+        ]
+        yield spec["manifest"], CONFIG.parent / "checkpoints/pi05_base", entries
+    else:
+        paths = [spec["data_manifest"], *spec.get("additional_data_manifests", [])]
+        for relative, index in zip(paths, spec["indices"], strict=True):
+            root = safe_path(dataset_root(), relative).parent
+            yield relative, root, json.loads((CONFIG / "manifests" / index).read_text())
+
+
 def sources(args):
-    root = dataset_root()
-    configuration = CONFIG / "sources.toml"
-    with configuration.open("rb") as file:
+    with (CONFIG / "sources.toml").open("rb") as file:
         config = tomllib.load(file)
-        groups = {name: spec for name, spec in config.items() if "data_manifest" in spec}
+    datasets = [name for name, spec in config.items() if "data_manifest" in spec]
+    available = [*datasets, "pi05_base", "tokenizer"]
+    names = args.names or (available if args.plan else datasets)
+    for name in names:
+        if name not in available:
+            raise ValueError(f"unknown source {name}; available: {', '.join(available)}")
     failures = 0
-    for name in args.names or groups:
-        if name == "pi05_base":
-            manifest = CONFIG.parent / config["pi05_base"]["manifest"]
+    for name in names:
+        for manifest, root, entries in source_groups(name, config[name]):
             if args.manifests:
-                print(manifest.relative_to(CONFIG.parent))
+                print(manifest)
                 continue
-            items = json.loads(manifest.read_text())
-            for item in items:
-                path = safe_path(CONFIG.parent, item["name"])
-                entry = dict(bytes=int(item["size"]), digest_type="crc32c", digest=item["crc32c"],
-                             url=f"https://storage.googleapis.com/openpi-assets/{item['name']}?generation={item['generation']}")
-                if not matches(path, entry, args.hash):
-                    if args.download:
-                        download(path, entry)
-                    else:
-                        failures += 1
-                        print(f"missing or mismatched: {path}")
-            print(json.dumps({"checkpoint": name, "files": len(items)}))
-            continue
-        if name not in groups:
-            raise ValueError(f"unknown source {name}; available: {', '.join(groups)}")
-        spec = groups[name]
-        for i, relative in enumerate([spec["data_manifest"], *spec.get("additional_data_manifests", [])]):
-            if args.manifests:
-                print(relative)
-                continue
-            manifest = safe_path(root, relative)
-            pinned = CONFIG / "manifests" / spec["indices"][i]
-            entries = json.loads(pinned.read_text())
-            mismatches = []
+            missing = []
             for entry in entries:
-                path = safe_path(manifest.parent, entry["path"])
+                path = safe_path(root, entry["path"])
                 if matches(path, entry, args.hash):
                     continue
                 if args.download:
                     download(path, entry)
                 else:
-                    mismatches.append(entry["path"])
-            failures += len(mismatches)
-            print(json.dumps({"manifest": relative, "files": len(entries),
-                              "mismatches": len(mismatches), "examples": mismatches[:5]}, ensure_ascii=False))
+                    missing.append(entry)
+            if args.plan:
+                total = sum(e["bytes"] for e in entries)
+                needed = sum(e["bytes"] for e in missing)
+                print(f"{name:22} {len(entries):5} files  {total / 2**20:9.1f} MiB  "
+                      f"need {needed / 2**20:9.1f} MiB ({len(missing)} files)  {root}")
+                continue
+            failures += len(missing)
+            print(json.dumps({"source": name, "manifest": manifest, "files": len(entries),
+                              "mismatches": len(missing), "examples": [e["path"] for e in missing[:5]]}))
     return bool(failures)
 
 
@@ -216,9 +223,11 @@ def main():
     modes = parser.add_subparsers(dest="mode", required=True)
     source = modes.add_parser("sources", help="check or restore files from the pinned source manifests")
     source.add_argument("names", nargs="*")
-    source.add_argument("--manifests", action="store_true", help="print manifest paths relative to DATASET_DIR")
+    operation = source.add_mutually_exclusive_group()
+    operation.add_argument("--plan", action="store_true", help="show local destinations and missing MiB without downloading")
+    operation.add_argument("--manifests", action="store_true", help="print manifest paths")
     source.add_argument("--hash", action="store_true", help="also recompute release checksums")
-    source.add_argument("--download", action="store_true", help="fetch absent or mismatched files")
+    operation.add_argument("--download", action="store_true", help="fetch absent or mismatched files")
     check = modes.add_parser("check", help="validate a recorded episode and decode all its media")
     check.add_argument("episode", type=Path)
     comparison = modes.add_parser("compare", help="compare two attempts on the same job")

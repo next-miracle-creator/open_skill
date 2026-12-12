@@ -7,7 +7,7 @@ import subprocess
 
 from src.deployment import CONFIG, load_profile
 from src.isaac_robot import OpenJob, dataset_root
-from src.trajectory import ffmpeg
+from src.trajectory import ffmpeg, sync_options
 
 
 def main():
@@ -37,7 +37,9 @@ def main():
     if not parent.is_dir() or not os.access(parent, os.W_OK | os.X_OK):
         errors.append(f"output parent is not writable: {parent}")
     try:
-        available = subprocess.check_output([ffmpeg(), "-hide_banner", "-encoders"], text=True)
+        executable = ffmpeg()
+        sync_options(executable)
+        available = subprocess.check_output([executable, "-hide_banner", "-encoders"], text=True)
         if " libx264 " not in available:
             errors.append("missing libx264")
     except (OSError, RuntimeError, subprocess.CalledProcessError) as error:
