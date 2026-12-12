@@ -1,0 +1,8 @@
+base = "checkpoints/pi05_base"
+action_horizon = 50
+action_dim = 80
+image_size = 224
+image_slots = ["base_0_rgb", "left_wrist_0_rgb", "right_wrist_0_rgb"]
+source_fraction = 0.20
+paligemma_variant = "gemma_2b_lora"
+action_expert_variant = "gemma_300m_lora"

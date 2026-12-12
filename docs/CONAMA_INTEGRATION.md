@@ -17,7 +17,7 @@ Co-NaMa 给出动作与连续构型的合法范围。ManiBridge 可以为 VPW �
 4. 操作端按自己的相机、状态和控制时钟闭环执行。固定部署配置决定腕视和工作侧。操作推理可以独立取得自己的图像，无需随每个动作块等待 Mapping。
 5. Runtime 提交真实结果与主视端点。下一轮根据 O8 确认是打开还是仍闭、实际退出位姿及观察选择下一步。回执无法确认门态时保留证据缺口。
 
-对 Galbot，用户与 GraphLLM 调用同一个 `OPEN(O8)`。装配时加载工作臂、同侧腕视、TCP、另一臂停放预置、动作解码及同一权重。离线固定哪一侧由配对物理试验确定。已固定该模式时，ManiBridge 比较的是这套执行配置的 q。双侧选择若以后证实必要，随候选模式绑定并交付选中的执行配置。
+轮式双臂本期以 Galaxea R1 Pro 验证。工作臂、TCP、另一臂停放预置、实际观测和动作解码由部署配置绑定，用户与 GraphLLM 仍调用 `OPEN(O8)`。ManiBridge 比较这份部署配置下的 q。将来接入 Galbot One Golf 时，可沿用同一约定绑定固定工作臂与同侧腕视。
 
 ## 与现行代码对应的位置
 
@@ -44,7 +44,7 @@ Co-NaMa 给出动作与连续构型的合法范围。ManiBridge 可以为 VPW �
 
 这项改动服务于论文的 interactive ObjectNav 问题。语义动作与锚点确定调查对象，实际构型影响物理执行和能取得的证据。可达的停靠点未必能看清目标，能打开门的位姿也未必能观察柜内。因而奖励与观察按 belief 中的动作–构型对估计，开放、仍闭、退出位置和后继观察各有作用。TAMP 提供离散任务、连续构型和动作可行性的联合视角，belief-space TAMP 提供以执行与观测不断修正决定的参考。GraphLLM 和 Runtime 分别承担语义提议与现场核实、切换和恢复。对本课题来说，运行时验证的是「这次动作给任务提供了什么物理事实和证据」，后续搜索可以重试、观察、换锚点或停止。[TAMP 综述](https://doi.org/10.1146/annurev-control-091420-084139) · [Integrated Task and Motion Planning in Belief Space](https://doi.org/10.1177/0278364913484072)
 
-[主仓的 OPEN 与 post_open 设计](../../Co-NaMa/docs/MANI_BRIDGE_DESIGN.md) · [评分及支持域](MANI_BRIDGE.md)
+主仓的 OPEN 与 post_open 设计（可选参阅 `Co-NaMa/docs/MANI_BRIDGE_DESIGN.md`） · [评分及支持域](MANI_BRIDGE.md)
 
 ## 集成验收
 

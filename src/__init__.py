@@ -1,1 +1,1 @@
-"""Physical manipulation and configuration handoff for Co-NaMa."""
+"""Physical opening skills and manipulation handoff configuration scoring."""

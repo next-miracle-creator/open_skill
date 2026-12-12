@@ -1,0 +1,15 @@
+id = "panther_mh3_pro_isaac_v1"
+model = "panther"
+asset = "ROBOTS/imported/panther_search/robot.usd"
+status = "reference"
+pending = "Replace fixed hand and add its actuated joints to this provisional right chain"
+hand = "gripper3"
+side = "right"
+controller = "isaac_position"
+mode = "native_joint_commands"
+hz = 20
+prefix = 5
+positions = ["body_joint", "joint_ra0", "joint_ra1", "joint_ra2", "joint_ra3", "joint_ra4", "joint_ra5", "joint_ra6", "joint_ra7"]
+linear = ["body_joint"]
+[views]
+main = "link_rgbd"

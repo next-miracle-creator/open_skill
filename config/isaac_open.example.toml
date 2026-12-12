@@ -1,0 +1,45 @@
+# Copy this job and set the actual USD, prim paths, joint names and calibration.
+profile = "robots/fetch.toml"
+scene = "$DATASET_DIR/open_skill/assets/local_kitchen.usda"
+task = "OpenCabinet"
+instruction = "Open the cabinet door in front of you."
+physics_hz = 100
+step_ticks = 5
+reset_ticks = 10
+open_hold_steps = 3
+
+# For a composed scene, omit these references and bind its existing prims.
+[[assets]]
+usd = "@robot"
+prim = "/World/Robot"
+
+[robot]
+model = "fetch"
+articulation = "/World/Robot/base_link"
+tool_prim = "/World/Robot/gripper_link"
+
+[door]
+articulation = "/World/Cabinet"
+joint = "hinge"
+closed_rad = 0.0
+direction = 1
+open_delta_rad = 0.7
+closed_tolerance_rad = 0.05
+
+# Optional teacher-only handle frame. Use the prim authored on your door asset.
+# [door.observed_links]
+# handle = "/World/Cabinet/Door/HandleFrame"
+
+[cameras.main]
+prim = "/World/Robot/head_camera_rgb_optical_frame/PolicyCamera"
+size = [640, 480]
+position = [0.0, 0.0, 0.0]
+orientation_wxyz = [1.0, 0.0, 0.0, 0.0]
+# fx, fy, cx, cy. Replace with the deployment's measured or simulated calibration.
+intrinsics = [457.0, 457.0, 320.0, 240.0]
+depth = true
+
+# This camera must be authored and calibrated on the physical asset first.
+[cameras.wrist]
+prim = "/World/Robot/gripper_link/PolicyCamera"
+size = [320, 240]

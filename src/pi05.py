@@ -5,6 +5,8 @@ import json
 import math
 from pathlib import Path
 
+from .deployment import CONFIG, read_config
+
 from flax import nnx
 import jax
 import numpy as np
@@ -15,8 +17,9 @@ from openpi.training.weight_loaders import CheckpointWeightLoader
 
 
 def model_config():
-    return Pi0Config(pi05=True, action_dim=80, action_horizon=50,
-                     paligemma_variant="gemma_2b_lora", action_expert_variant="gemma_300m_lora")
+    config = read_config(CONFIG / "pi05.toml")
+    return Pi0Config(pi05=True, **{k: config[k] for k in (
+        "action_dim", "action_horizon", "paligemma_variant", "action_expert_variant")})
 
 
 def trainable_parameters():

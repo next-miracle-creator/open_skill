@@ -1,0 +1,4 @@
+# Run identifiers and paths stay outside the experiment protocol.
+tasks = ["OpenCabinet", "OpenFridge"]
+group_by = ["deployment_id", "robot", "task", "scene_group", "target"]
+outcomes = ["success", "failure", "no_handoff", "unknown", "interrupted"]

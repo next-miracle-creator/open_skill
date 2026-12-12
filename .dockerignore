@@ -1,0 +1,4 @@
+# Build context contains the environment recipes only.
+**
+!Dockerfile
+!Dockerfile.isaac

@@ -1,0 +1,12 @@
+# Each row refers to a complete scene job relative to this file. Copy for a real run.
+[[jobs]]
+job = "isaac_open.example.toml"
+job_id = "fetch-cabinet-001"
+attempt_id = "fetch-cabinet-001-a"
+parent_id = "demo-001"
+door_family = "example-cabinet"
+house = "example-kitchen"
+layout = "example-kitchen-01"
+target = "cabinet-left"
+seed = 1
+split = "train"

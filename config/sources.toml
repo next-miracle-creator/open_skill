@@ -1,4 +1,5 @@
-# data_manifest is relative to DATASET_DIR. manifest is relative to the repository.
+# data_manifest locates the original release under DATASET_DIR.
+# indices are Git-pinned file inventories relative to config/manifests/.
 
 [robocasa]
 repo = "https://github.com/robocasa/robocasa"
@@ -14,7 +15,7 @@ revision = "ca4c6d710db75e276bc7c866a57bd7e4aee5b6e8"
 
 [pi05_base]
 source = "gs://openpi-assets/checkpoints/pi05_base"
-manifest = "checkpoints/pi05_base/google-release.json"
+manifest = "config/manifests/pi05_base.json"
 
 [panda_atomic65]
 source = "https://huggingface.co/ducido/pi05_atomic65_50k"
@@ -28,25 +29,31 @@ revision = "c484448aba1a9b60a04c9b0ca117241518ea69f3"
 step = 75000
 
 [robocasa_open_demos]
+indices = ["robocasa_open_demos.json"]
 source = "https://huggingface.co/datasets/nvidia/PhysicalAI-Robotics-Manipulation-Kitchen-Demos"
 revision = "522e4ffa3bb9d9729f79b241c65fc9e589f2659c"
 release = "20250819"
 data_manifest = "RoboCasa/demos/release-files.json"
 
 [robocasa_mimicgen]
+indices = ["robocasa_mimicgen.json", "robocasa_mimicgen_extra.json"]
 mirror = "https://huggingface.co/datasets/ember-lab-berkeley/robocasa365-pretrain-mg"
 mirror_revision = "91e741f7b603d75cb17b3caae617a37927842b0c"
 data_manifest = "RoboCasa/demos/mimicgen-releases.json"
+additional_data_manifests = ["RoboCasa/demos/mimic-index-release-files.json"]
 
 [maniskill_hab]
+indices = ["maniskill_hab.json", "maniskill_hab_extra.json"]
 revision = "e9ff3d23496d38e4431c8d913e147ffa007f7f72"
 data = "https://huggingface.co/datasets/arth-shukla/MS-HAB-SetTable"
 data_revision = "3e58f01aa0fd8484de9b913fa8a1c6a099884fcf"
 maniskill_revision = "efd3cd9ad269c1d9c91f480092a22bde9c9c210c"
 sapien_release = "3.0.0b1"
 data_manifest = "ManiSkill-HAB/SetTable/fetch-hab-release-files.json"
+additional_data_manifests = ["ManiSkill-HAB/assets/release-files.json"]
 
 [locomanilab_dex3]
+indices = ["locomanilab_dex3.json", "locomanilab_dex3_extra.json"]
 repo = "https://github.com/Gamma-Robot/LocoManiLab"
 revision = "306d62dc9a271f717d56a41be52fd777b244cb6d"
 data = "https://huggingface.co/datasets/GammaRobotics/LocoManiLab"
@@ -58,8 +65,10 @@ controller_revision = "25d262a56a6f034e679c0f4bc6be63585233ad20"
 sonic = "v1_1"
 mujoco_release = "3.3.1"
 data_manifest = "LocoManiLab/demos/g1-open-replay-release-files.json"
+additional_data_manifests = ["LocoManiLab/demos/g1-release-files.json"]
 
 [nvidia_kinova]
+indices = ["nvidia_kinova.json"]
 source = "https://huggingface.co/datasets/nvidia/PhysicalAI-Robotics-Manipulation-Kitchen"
 revision = "c8a2210e7e5a786d09184389bf502ad3f7d55bcc"
 data_manifest = "NVIDIA-Kinova/kinova-release-files.json"

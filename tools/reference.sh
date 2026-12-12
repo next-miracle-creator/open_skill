@@ -20,19 +20,19 @@ case "$mode" in
         export OPENPI_DATA_HOME="${OPENPI_DATA_HOME:-$env_dir/openpi-cache}"
         export JAX_PLATFORMS="${JAX_PLATFORMS:-cuda}"
         export XLA_PYTHON_CLIENT_PREALLOCATE="${XLA_PYTHON_CLIENT_PREALLOCATE:-false}"
-        exec "$env_dir/openpi/bin/python" -m tools.serve_robocasa "$@"
+        exec "$env_dir/openpi/bin/python" -m tools.reference.serve_robocasa "$@"
         ;;
     robocasa)
         openpi="$env_dir/sources/openpi-ca4c6d710db75e276bc7c866a57bd7e4aee5b6e8"
         robosuite="$env_dir/sources/robosuite-5ce6643f3092639d08f7b0f90ed1c6a84f50552c"
         export PYTHONPATH="$env_dir/client-deps:$openpi/packages/openpi-client/src:$env_dir/sources/robocasa-1.0:$robosuite"
         export MUJOCO_GL="${MUJOCO_GL:-egl}"
-        exec "$env_dir/robocasa/bin/python" -m tools.evaluate_robocasa "$@"
+        exec "$env_dir/robocasa/bin/python" -m tools.reference.evaluate_robocasa "$@"
         ;;
     fetch)
         export MS_ASSET_DIR="${MS_ASSET_DIR:-$DATASET_DIR/ManiSkill-HAB/assets/data}"
         export PYTHONPATH="$replay_dir/fetch-deps:$replay_dir/sources/mani-skill-min:$replay_dir/sources/mshab-e9ff3d23496d38e4431c8d913e147ffa007f7f72"
-        exec "$env_dir/openpi/bin/python" -m tools.replay_fetch "$@"
+        exec "$env_dir/openpi/bin/python" -m tools.reference.replay_fetch "$@"
         ;;
     g1|g1-amo)
         sim="$replay_dir/sources/hbench-min"
@@ -42,8 +42,8 @@ case "$mode" in
         # The upstream simulator modifies a file in its scene cache.
         exec 9> "$replay_dir/g1-replay.lock"
         flock 9
-        module=tools.replay_g1
-        [[ "$mode" != g1-amo ]] || module=tools.probe_g1_amo_velocity
+        module=tools.reference.replay_g1
+        [[ "$mode" != g1-amo ]] || module=tools.reference.probe_g1_amo_velocity
         exec "$env_dir/openpi/bin/python" -m "$module" "$@"
         ;;
     *)

@@ -1,0 +1,4 @@
+[
+{"path":"open/fridge.h5","bytes":12407771247,"url":"https://huggingface.co/datasets/arth-shukla/MS-HAB-SetTable/resolve/3e58f01aa0fd8484de9b913fa8a1c6a099884fcf/open/fridge.h5","digest":"9c86b87e5c3572d6482765264a71bba9d583d04595b3742496205d877bd302f8","digest_type":"sha256"},
+{"path":"open/fridge.json","bytes":4743336,"url":"https://huggingface.co/datasets/arth-shukla/MS-HAB-SetTable/resolve/3e58f01aa0fd8484de9b913fa8a1c6a099884fcf/open/fridge.json","digest":"0f3ad3248498dcc3ac80e1bdf6a18d98e613ed74","digest_type":"git-blob-sha1"}
+]

@@ -1,0 +1,17 @@
+id = "fetch_isaac_position_v1"
+model = "fetch"
+asset = "ROBOTS/imported/fetch_physics/control_v2.usda"
+status = "candidate"
+pending = "Calibrate tool RGB and verify finger contact on both door types"
+hand = "parallel"
+side = "single"
+controller = "isaac_position"
+mode = "native_joint_commands"
+hz = 20
+prefix = 5
+# Absolute position targets, in controller order. Lift and fingers in metres.
+positions = ["torso_lift_joint", "shoulder_pan_joint", "shoulder_lift_joint", "upperarm_roll_joint", "elbow_flex_joint", "forearm_roll_joint", "wrist_flex_joint", "wrist_roll_joint", "r_gripper_finger_joint", "l_gripper_finger_joint"]
+linear = ["torso_lift_joint", "r_gripper_finger_joint", "l_gripper_finger_joint"]
+[views]
+main = "head_camera_rgb_optical_frame"
+wrist = "gripper_link"

@@ -4,12 +4,11 @@ The exported arrays are for replay evaluation. They do not certify dynamics,
 contact, or whether a particular low-level controller can realize the command.
 """
 import argparse
+import hashlib
 import json
 from pathlib import Path
 
-import h5py
 import numpy as np
-import pyarrow.parquet as pq
 from scipy.spatial.transform import Rotation
 
 FETCH_JOINTS = (
@@ -22,7 +21,6 @@ FETCH_ARM = (
     "shoulder_pan_joint", "shoulder_lift_joint", "upperarm_roll_joint",
     "elbow_flex_joint", "forearm_roll_joint", "wrist_flex_joint", "wrist_roll_joint",
 )
-FETCH_BODY = ("head_pan_joint", "head_tilt_joint", "torso_lift_joint")
 SIDES = ("left", "right")
 
 
@@ -42,14 +40,7 @@ def errors(position, attitude, reference):
     }
 
 
-def index(names, selected):
-    return [names.index(name) for name in selected]
-
-
-def fetch_trial(data, metadata, tree, episode):
-    import torch
-
-    axes = tree.independent_names
+def fetch_trial(data, metadata, adapter, urdf_sha256, episode):
     trial = data[f"traj_{episode}"]
     qpos = np.asarray(trial["obs/agent/qpos"], dtype=np.float64)
     observed_pose = np.asarray(trial["obs/extra/tcp_pose_wrt_base"], dtype=np.float64)
@@ -57,19 +48,19 @@ def fetch_trial(data, metadata, tree, episode):
 
     if qpos.shape != (len(raw)+1, len(FETCH_JOINTS)) or raw.shape[1] != 13:
         raise ValueError("Unexpected Fetch observation or controller action layout")
-    # The recorded proprioception omits the three virtual base joints. The arm
-    # controller specifies position deltas from the measured joints, while the
-    # base controller receives forward velocity and yaw rate.
-    joint_pos = np.zeros((len(qpos), len(axes)))
-    joint_pos[:, index(axes, FETCH_JOINTS)] = qpos
+    # The replay adapter uses the base-to-gripper chain. The virtual yaw is
+    # zero for base-relative FK, and head joints do not affect this chain.
+    joint_pos = np.column_stack([
+        np.zeros(len(qpos)) if name == "root_z_rotation_joint" else qpos[:, FETCH_JOINTS.index(name)]
+        for name in adapter.names
+    ])
     normalized = raw.clip(-1, 1)
     joint_goal = joint_pos[:-1].copy()
-    joint_goal[:, index(axes, FETCH_ARM)] += normalized[:, :7] * 0.1
-    joint_goal[:, index(axes, FETCH_BODY)] += normalized[:, 8:11] * 0.1
+    joint_goal[:, adapter.arm_indices] += normalized[:, :7] * 0.1
+    joint_goal[:, adapter.torso_index] += normalized[:, 10] * 0.1
 
     def tcp(position):
-        matrices = tree.forward(torch.as_tensor(position), ("base_link", "gripper_link"))
-        pose = (torch.linalg.inv(matrices["base_link"]) @ matrices["gripper_link"]).numpy()
+        pose = adapter.chain.forward_kinematics(adapter.torch.from_numpy(position)).get_matrix().numpy()
         return pose[:, :3, 3], Rotation.from_matrix(pose[:, :3, :3])
 
     position, attitude = tcp(joint_pos)
@@ -90,12 +81,13 @@ def fetch_trial(data, metadata, tree, episode):
         reference_frame="base_link", arm_frames=["gripper_link"],
         steps=len(raw), rows_with_saturation=int(np.any(raw != normalized, axis=1).sum()),
         max_abs_base_velocity=np.max(np.abs(base_velocity), axis=0).tolist(),
-        grip_range=[float(grip.min()), float(grip.max())], urdf_sha256=tree.source_sha256,
+        grip_range=[float(grip.min()), float(grip.max())], urdf_sha256=urdf_sha256,
     )
     return evidence, arrays
 
 
 def g1_trial(directory, episode):
+    import pyarrow.parquet as pq
     from g1_bridge.recording.g1_fk import eef_state_from_state43
     from sim2real.utils.dex3 import grip_to_joint_targets
 
@@ -167,35 +159,49 @@ def g1_trial(directory, episode):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--fetch-data", type=Path, required=True)
-    parser.add_argument("--fetch-urdf", type=Path, required=True)
+    parser.add_argument("--fetch-data", type=Path)
+    parser.add_argument("--fetch-urdf", type=Path)
     parser.add_argument("--output", type=Path, required=True)
     fetch_episodes = parser.add_mutually_exclusive_group()
-    fetch_episodes.add_argument("--fetch-episodes", nargs="*", type=int, default=[1, 2])
+    fetch_episodes.add_argument("--fetch-episodes", nargs="*", type=int, help="Default with Fetch data: 1 2")
     fetch_episodes.add_argument("--all-successful-fetch", action="store_true")
-    parser.add_argument("--g1-episodes", nargs="*", type=int, default=[0, 1, 2])
-    parser.add_argument("--g1-dataset", type=Path, required=True)
+    parser.add_argument("--g1-episodes", nargs="*", type=int, help="Default with a G1 dataset: 0 1 2")
+    parser.add_argument("--g1-dataset", type=Path)
     args = parser.parse_args()
+
+    if args.fetch_data is not None or args.fetch_urdf is not None or args.all_successful_fetch or args.fetch_episodes:
+        if args.fetch_data is None or args.fetch_urdf is None:
+            parser.error("Fetch requires --fetch-data and --fetch-urdf")
+    if args.g1_episodes and args.g1_dataset is None:
+        parser.error("G1 requires --g1-dataset")
+    if args.fetch_data is None and args.g1_dataset is None:
+        parser.error("select Fetch, G1, or both")
+
     args.output.mkdir(parents=True, exist_ok=False)
     report = {"fetch": [], "g1-dex3": []}
-    if args.all_successful_fetch or args.fetch_episodes:
-        from simulator.robot.kinematics import KinematicTree
+    episodes = [1, 2] if args.fetch_episodes is None else args.fetch_episodes
+    if args.fetch_data is not None and (episodes or args.all_successful_fetch):
+        import h5py
+        from tools.reference.replay_fetch import FetchSharedCommandAdapter
 
         directory = args.fetch_data
         data_info = json.loads((directory / "fridge.json").read_text())
         metadata = {row["episode_id"]: row for row in data_info["episodes"]}
-        episodes = ([ep for ep, row in metadata.items() if row["success_at_end"]]
-                    if args.all_successful_fetch else args.fetch_episodes)
-        tree = KinematicTree.from_urdf(args.fetch_urdf)
+        if args.all_successful_fetch:
+            episodes = [ep for ep, row in metadata.items() if row["success_at_end"]]
+        adapter = FetchSharedCommandAdapter(FETCH_ARM, args.fetch_urdf)
+        urdf_sha256 = hashlib.sha256(args.fetch_urdf.read_bytes()).hexdigest()
         with h5py.File(directory / "fridge.h5", "r") as data:
             for ep in episodes:
-                result, arrays = fetch_trial(data, metadata, tree, ep)
+                result, arrays = fetch_trial(data, metadata, adapter, urdf_sha256, ep)
                 np.savez_compressed(args.output / f"fetch-{ep:04d}.npz", **arrays)
                 report["fetch"].append(result)
-    for ep in args.g1_episodes:
-        result, arrays = g1_trial(args.g1_dataset, ep)
-        np.savez_compressed(args.output / f"g1-dex3-{ep:04d}.npz", **arrays)
-        report["g1-dex3"].append(result)
+    if args.g1_dataset is not None:
+        episodes = [0, 1, 2] if args.g1_episodes is None else args.g1_episodes
+        for ep in episodes:
+            result, arrays = g1_trial(args.g1_dataset, ep)
+            np.savez_compressed(args.output / f"g1-dex3-{ep:04d}.npz", **arrays)
+            report["g1-dex3"].append(result)
     (args.output/"summary.json").write_text(json.dumps(report, indent=2)+"\n")
 
 

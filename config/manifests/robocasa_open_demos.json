@@ -1,0 +1,5 @@
+[
+{"path":"pretrain/atomic/OpenCabinet/20250819/lerobot.tar","bytes":149606400,"url":"https://huggingface.co/datasets/nvidia/PhysicalAI-Robotics-Manipulation-Kitchen-Demos/resolve/522e4ffa3bb9d9729f79b241c65fc9e589f2659c/pretrain/atomic/OpenCabinet/20250819/lerobot.tar","digest":"9b45409b9bf76ae84d613251373a6a93eba30bf9cd5212f46a66dec6b4107e03","digest_type":"sha256"},
+{"path":"pretrain/atomic/OpenFridge/20250819/lerobot.tar","bytes":133242880,"url":"https://huggingface.co/datasets/nvidia/PhysicalAI-Robotics-Manipulation-Kitchen-Demos/resolve/522e4ffa3bb9d9729f79b241c65fc9e589f2659c/pretrain/atomic/OpenFridge/20250819/lerobot.tar","digest":"aa5970c3bd1a661b725fff41f4f369b2e73ea6f7336e244dc0be9813cc494e33","digest_type":"sha256"},
+{"path":"target/atomic/OpenCabinet/20250813/lerobot.tar","bytes":787978240,"url":"https://huggingface.co/datasets/nvidia/PhysicalAI-Robotics-Manipulation-Kitchen-Demos/resolve/522e4ffa3bb9d9729f79b241c65fc9e589f2659c/target/atomic/OpenCabinet/20250813/lerobot.tar","digest":"1f1cdeb5f3f171a5427264bd0ce3cb4be291250457c48e0181b0700f43b09e31","digest_type":"sha256"}
+]
