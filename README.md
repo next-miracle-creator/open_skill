@@ -4,23 +4,10 @@
 
 ## 新服务器快速开始
 
-### 1. 取得代码
-
-在 Linux 上准备 Git、Python 3.11（含 venv 和 pip）。收到 `open_skill.bundle` 和 `SHA256SUMS` 后，在存放这两个文件的目录执行。已有 Git 工作树时直接进入仓库。
+在 Linux 上通过 Git 获取仓库后，进入 `open_skill/` 根目录。准备 Python 3.11（含 venv 和 pip），将 `DATASET_DIR` 设为本机数据根，例如包含 `ROBOTS/` 和 `open_skill/` 的目录。只调试代码时可以用空目录。
 
 ```bash
-sha256sum -c SHA256SUMS
-git clone -b main ./open_skill.bundle open_skill
-cd open_skill
-git rev-parse --short HEAD
-```
-
-### 2. 建立轻量环境
-
-从仓库根运行。把数据根换成本机的绝对路径。可以先用空目录，已有数据卷则直接指向包含 `ROBOTS/`、`open_skill/` 等子目录的那一层。只读数据卷请先确认挂载成功。
-
-```bash
-export DATASET_DIR="$HOME/datasets"
+export DATASET_DIR="$HOME/datasets"  # 已挂载数据盘时改成实际路径
 mkdir -p "$DATASET_DIR" outputs checkpoints
 python3.11 -m venv .venv/client
 source .venv/client/bin/activate
@@ -28,37 +15,27 @@ python -m pip install -e '.[media,assets]'
 python -m unittest discover -s test -v
 ```
 
-**看到 `OK` 且没有跳过视频用例，就能开发采集客户端、数据读取和交接记录。** 测试只用临时合成数据，无需 GPU、Docker、权重或机器人资产。下次登录只需进入仓库，重新设置 `DATASET_DIR` 并激活同一环境。[缺少 Python 3.11 或服务器无法联网](docs/MULTISERVER.md#轻量环境的替代安装)
+测试用临时合成数据，覆盖轨迹录制、回放、取窗和交接记录。看到 `OK` 后即可在本机调试这些功能，无需 GPU、Docker 或真实资产。下次登录只需进入仓库，设置 `DATASET_DIR` 并激活环境。[其他 Python 安装方式](docs/MULTISERVER.md#轻量环境的替代安装)
 
-### 3. 只准备本机任务需要的资源
+## 按任务准备资源
 
-```bash
-python -m tools.preflight
-python -m tools.open_data sources --plan
-```
-
-第一条列出五款本体的 USD 路径和待验证项。第二条按来源估算缺少的文件和容量。两条命令都不下载文件。空数据根下出现 `present: false` 和非零 `need` 属正常情况。
-
-| 本机任务 | 准备顺序 | 何时可以开始 |
+| 开发任务 | 本机需要什么 | 从哪里开始 |
 | --- | --- | --- |
-| RTX 采集 | [同步一套物理本体与场景，配置作业](docs/ISAAC_OPEN.md#从空数据根准备采集机) → [Isaac Sim 5.1](docs/DOCKER.md#isaac-sim-51) | 宿主运行 `python -m tools.preflight --job config/fetch-cabinet.toml`，无缺项后用 worker 的 `inspect` 核实初态 |
-| A100 训练 | [领取示范快照](docs/MULTISERVER.md#项目采集数据) → [基座与分词器](docs/MULTISERVER.md#公开来源) → [OpenPI 环境](docs/DOCKER.md#openpi-训练与推理) | 快照通过 `tools.open_data verify` 可开发读取器。基座和 OpenPI 就绪后再做参数初始化 |
-| 自主闭环 | 采集机的物理环境 + [候选或冻结部署包](docs/MULTISERVER.md#模型部署包) + 对应推理回调 | `python -m tools.export_pi05 verify checkpoints/open_candidate_a` 核对包与部署标识 |
-| ManiBridge 离线 | [交接快照和选位前的公共观测](docs/MULTISERVER.md#自主执行和交接记录) | `python -m tools.eval_open verify "$DATASET_DIR/open_skill/handoff_open_v1"` 核对成败分母。只读记录无需 Isaac 或基座 |
+| RTX 采集 | [Isaac Sim 5.1](docs/DOCKER.md#isaac-sim-51)、一款物理本体、场景与相机配置 | 运行 `python -m tools.preflight` 查看 USD 路径，再[配置并检查一条作业](docs/ISAAC_OPEN.md#从空数据根准备采集机) |
+| A100 训练 | [示范数据](docs/MULTISERVER.md#项目采集数据)、π₀.₅ 基座、分词器、[OpenPI 环境](docs/DOCKER.md#openpi-训练与推理) | 先[读取一个训练窗口](docs/MULTISERVER.md#训练快照)，模型初始化入口为 `python -m src.pi05 --help` |
+| 自主闭环 | 采集环境、[候选或冻结策略](docs/MULTISERVER.md#模型部署包)、本体推理回调 | 用 [`batch --policy`](docs/ISAAC_OPEN.md#分片和重试) 记录执行结果 |
+| ManiBridge 离线 | [同门多起点的成败记录和选位前观测](docs/MULTISERVER.md#自主执行和交接记录) | 用 `python -m tools.eval_open summary outputs/handoff_open/run-a` 汇总已有运行，无需 Isaac 或基座 |
 
-有公开数据需求时才下载。以下任选一行，在轻量环境执行，需有 `curl` 及相应目录写权限。已有副本可[按目录同步并校验](docs/MULTISERVER.md#公开来源)。
+公开资源可直接使用已有目录，或用 `curl` 按需下载。[资源位置与容量](docs/MULTISERVER.md#公开来源)
 
 ```bash
-python -m tools.open_data sources --download --hash tokenizer            # 约 4 MiB，可单独测试下载
-python -m tools.open_data sources --download --hash locomanilab_dex3     # 约 143 MiB，G1 参考数据
-python -m tools.open_data sources --download --hash pi05_base tokenizer  # 约 11.6 GiB，共享训练
+python -m tools.open_data sources --plan                           # 查看缺项，不下载
+python -m tools.open_data sources --download pi05_base tokenizer   # 仅训练或模型开发需要
 ```
 
-## 仓库交付边界
+项目数据放在 `$DATASET_DIR/open_skill/`，权重放在 `checkpoints/`，运行结果写入 `outputs/<任务>/<run_id>/`。各机独立配置环境，源码修改直接生效。
 
-Git 提供代码、环境配方、作业模板及下载清单。机器人和场景资产由采集端准备，项目快照放在 `$DATASET_DIR/open_skill/`，权重放在 `checkpoints/`，运行结果写入 `outputs/<任务>/<run_id>/`。各机本地重建 `.venv/`。[离线分发与多机交付](docs/MULTISERVER.md)
-
-现有工具支持批次录制、回放、审核发布、数据取窗、已导出参数的打包与执行结果统计。物理教师和本体控制适配、OpenPI 混合训练和真实推理回调、ManiBridge 评分训练仍需开发。示例场景、已训练的目标策略和正式交接数据均未随代码提供。
+当前仓库提供采集、数据处理和评测工具。实际物理场景、开门教师和本体驱动需要按部署准备。OpenPI 联合训练、真实策略推理回调和 ManiBridge 评分训练仍待开发。
 
 ## 文档
 
