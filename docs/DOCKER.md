@@ -10,6 +10,18 @@ export DATASET_DIR=/data0/dataset  # 换成已有数据根
 mkdir -p -m 2775 outputs
 ```
 
+## 主环境与 OpenPI 的确定方向
+
+`open_skill` 是独立仓库，准备自己的主环境用于 π₀.₅ 训练、推理和策略服务。主环境的基础镜像计划与 Co-NaMa 主容器保持一致，采用 `nvidia/cuda:12.1.1-cudnn8-devel-ubuntu22.04`。不安装 Co-NaMa 的 Mapping、规划、Habitat 和视觉扩展等项目依赖。Isaac Sim 5.1 继续沿用已有独立仿真环境。
+
+主环境中使用 `uv` 管理独立的 OpenPI Python 3.11 环境及固定依赖。独立运行 `open_skill` 时使用这个主环境。接入 Co-NaMa 时，可以在其主容器中按同一依赖配置准备 OpenPI 环境，让 Co-NaMa 与策略服务作为独立 Python 进程运行。Co-NaMa 的 Python 3.10 和已安装包保持原状。策略与 Isaac 通过进程接口配合，五本体共享策略的最终服务接口仍待实现。
+
+运行时在项目根目录用 `pwd -P` 确定工作树路径，另指定本机数据集根。两处目录按宿主原绝对路径挂载。`robots/`、`checkpoints/`、`outputs/` 和项目内的持久化 uv 环境都随项目目录挂载，公开数据和自采数据随数据集目录挂载。Co-NaMa 与 open_skill 同时运行时分别传递各自项目路径，避免覆盖主系统使用的 `REPO_DIR`。源码、数据和权重不烘焙进镜像。
+
+**实现状态**。当前根目录 Dockerfile 仍基于 CUDA 12.2.2 runtime，现有启动脚本与下方命令描述的是当前实现。将基础镜像对齐 CUDA 12.1.1、检查 uv 环境布局，以及从现有 Isaac 环境继承所需设置，尚待实施。主容器中的 Co-NaMa 依赖为 Python 3.10，不能直接安装当前要求 Python 3.11 的 OpenPI 依赖到同一解释器。
+
+目标是复用一份 OpenPI 环境执行训练和推理。6010 当前的 NVIDIA 驱动为 535 系列，OpenPI 参考环境含 CUDA 12.6 系列 Python 组件，具体依赖组合及 JAX 编译能否运行须在目标机器验证。镜像可在网络可用的机器构建后用 `docker save` 和 `docker load` 分发。镜像、数据、权重和共享磁盘空间按各服务器规定登记及管理。
+
 ## Isaac Sim 5.1
 
 RTX 采集机使用 [Dockerfile.isaac](../Dockerfile.isaac)。镜像保留 SDK 自带的 Python，另装 FFmpeg 和 curl。确认接受 [NVIDIA Isaac Sim 许可](https://docs.isaacsim.omniverse.nvidia.com/5.1.0/installation/install_container.html) 后启动。

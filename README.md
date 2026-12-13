@@ -4,6 +4,8 @@
 
 ## 新服务器快速开始
 
+主环境的目标是与 Co-NaMa 主容器对齐 CUDA 基础，使用独立 OpenPI `uv` 环境。当前 Dockerfile 仍是已有 CUDA 12.2.2 配方，调整和目标机验证尚未实施。具体方案见 [Docker 开发环境](docs/DOCKER.md#主环境与-openpi-的确定方向)。
+
 默认使用 Docker。宿主已配置 NVIDIA 驱动和 Container Toolkit 时，在仓库根设置两个路径，按服务器用途选择一套环境。已有镜像可跳过 build。
 
 ```bash
@@ -44,7 +46,7 @@ python -m tools.open_data sources --plan                           # 查看缺�
 python -m tools.open_data sources --download pi05_base tokenizer   # 仅训练或模型开发需要
 ```
 
-项目数据放在 `$DATASET_DIR/open_skill/`，权重放在 `checkpoints/`，运行结果写入 `outputs/<任务>/<run_id>/`。各机独立配置环境，源码修改直接生效。
+本体资产放在不进入 Git 的 `robots/`，场景和训练数据使用数据集目录。项目数据放在 `$DATASET_DIR/open_skill/`，权重放在 `checkpoints/`，运行结果写入 `outputs/<任务>/<run_id>/`。各机独立配置环境，源码修改直接生效。
 
 当前仓库提供采集、数据处理和评测工具。实际物理场景、开门教师和本体驱动需要按部署准备。OpenPI 联合训练、真实策略推理回调和 ManiBridge 评分训练仍待开发。
 

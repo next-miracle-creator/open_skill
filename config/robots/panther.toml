@@ -1,6 +1,6 @@
 id = "panther_mh3_pro_isaac_v1"
 model = "panther"
-asset = "ROBOTS/imported/panther_search/robot.usd"
+asset = "robots/imported/panther_search/robot.usd"
 status = "reference"
 pending = "Replace fixed hand and add its actuated joints to this provisional right chain"
 hand = "gripper3"

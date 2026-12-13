@@ -18,7 +18,7 @@ def main():
     if not args.job:
         for path in sorted((CONFIG / "robots").glob("*.toml")):
             spec = load_profile(path)
-            asset = dataset_root() / spec["asset"]
+            asset = CONFIG.parent / spec["asset"]
             print(json.dumps({"profile": spec["id"], "status": spec["status"], "asset": str(asset),
                               "present": asset.is_file(), "pending": spec.get("pending")}))
         return

@@ -18,7 +18,7 @@ def load_profile(path):
             raise ValueError(f"missing deployment field {key}")
     asset = Path(spec["asset"])
     if asset.is_absolute() or ".." in asset.parts:
-        raise ValueError("profile asset must be relative to DATASET_DIR")
+        raise ValueError("profile asset must be relative to the repository root")
     if spec["status"] not in ("reference", "candidate", "validated"):
         raise ValueError("unknown profile status")
     if spec["side"] not in ("single", "left", "right"):

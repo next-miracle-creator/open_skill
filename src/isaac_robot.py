@@ -159,6 +159,8 @@ class OpenJob:
             spec = json.load(file) if path.suffix == ".json" else tomllib.load(file)
 
         def resolve(value):
+            if value.startswith("$REPO_DIR/"):
+                return str(Path(__file__).resolve().parents[1] / value.removeprefix("$REPO_DIR/"))
             if value.startswith("$DATASET_DIR/"):
                 return str(dataset_root() / value.removeprefix("$DATASET_DIR/"))
             if value.startswith("${DATASET_DIR}/"):
@@ -175,7 +177,7 @@ class OpenJob:
                 robot.setdefault("position_joints", profile["positions"])
             for asset in spec.get("assets", []):
                 if asset["usd"] == "@robot":
-                    asset["usd"] = "$DATASET_DIR/" + profile["asset"]
+                    asset["usd"] = "$REPO_DIR/" + profile["asset"]
         spec["scene"] = resolve(spec["scene"])
         for asset in spec.get("assets", []):
             asset["usd"] = resolve(asset["usd"])
@@ -186,6 +188,9 @@ class OpenJob:
 
         def portable(value):
             path = Path(value)
+            repo = Path(__file__).resolve().parents[1]
+            if path.is_absolute() and path.is_relative_to(repo / "robots"):
+                return "$REPO_DIR/" + path.relative_to(repo).as_posix()
             if path.is_absolute() and path.is_relative_to(root):
                 return "$DATASET_DIR/" + path.relative_to(root).as_posix()
             return value

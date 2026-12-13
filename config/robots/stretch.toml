@@ -1,6 +1,6 @@
 id = "stretch_se3_isaac_v1"
 model = "stretch"
-asset = "ROBOTS/imported/stretch_physics/control.usda"
+asset = "robots/imported/stretch_physics/control.usda"
 status = "reference"
 pending = "Check SG3 travel, finger and telescoping coupling on a movable asset"
 hand = "sg3"

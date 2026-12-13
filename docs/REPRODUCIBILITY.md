@@ -14,7 +14,7 @@
 
 ### 最小的 Isaac 开门作业
 
-一个局部场景可以只放地面、机器人和一扇柜门或冰箱门。作业引用一个具备动力学和碰撞的本体 USD，以及一个具备把手碰撞与活动铰链的门资产。准备资产目录时连同 USD 引用的网格、碰撞层和纹理一起转运，保持包内相对路径。可以在共享数据盘引用完整本体包，例如本机 `$DATASET_DIR/ROBOTS/imported/fetch_physics/` 是一个 Fetch 候选目录。物理资产是否适用由实际接触确认。
+一个局部场景可以只放地面、机器人和一扇柜门或冰箱门。作业引用一个具备动力学和碰撞的本体 USD，以及一个具备把手碰撞与活动铰链的门资产。准备资产目录时连同 USD 引用的网格、碰撞层和纹理一起转运，保持包内相对路径。可以在共享数据盘引用完整本体包，例如本机 `$REPO_DIR/robots/imported/fetch_physics/` 是一个 Fetch 候选目录。物理资产是否适用由实际接触确认。
 
 作业给出**门扇与铰链、机器人起点、工作手与 TCP、控制协议、部署相机和开门判据**。独立 worker 负责复位、执行、取图和读取门终态，采集客户端负责动作来源、视频编码和轨迹写盘。同一套作业格式可覆盖两类门和各机器人配置。完整搜索、地图和系统场景在接入实验中按接口加入。 [worker 与作业格式](ISAAC_OPEN.md) · [采集与验收设计](OPEN_DATA_COLLECTION.md)
 
@@ -25,7 +25,7 @@
 ```bash
 python3.11 -m venv .venv/fetch-check
 .venv/fetch-check/bin/python -m pip install -e '.[fetch-check]'
-FETCH_URDF="$DATASET_DIR/ROBOTS/imported/fetch_physics/robot.prepared.urdf"
+FETCH_URDF="$REPO_DIR/robots/imported/fetch_physics/robot.prepared.urdf"
 .venv/fetch-check/bin/python -m tools.reference.check_shared_open_actions \
   --fetch-data "$DATASET_DIR/ManiSkill-HAB/SetTable/open" \
   --fetch-urdf "$FETCH_URDF" --fetch-episodes 1 2 \

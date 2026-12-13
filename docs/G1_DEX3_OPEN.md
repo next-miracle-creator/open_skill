@@ -6,7 +6,7 @@
 
 | 组成 | 采用的接口和待验证项 |
 | --- | --- |
-| Isaac 本体 | `$DATASET_DIR/ROBOTS/sources/unitree_sim_isaaclab_assets/assets/robots/g1-29dof_wholebody_dex3/g1_29dof_with_dex3_rev_1_0.usd` 是本机找到的动态本体候选，源配置为 `fix_base: false`。同目录树中的 `g1-29dof-dex3-base-fix-usd/` 适合排查手、把手碰撞和手臂路径；固定基座的结果单列为诊断。最终采集使用动态支撑，并让现有控制器维持站姿。 |
+| Isaac 本体 | `$REPO_DIR/robots/sources/unitree_sim_isaaclab_assets/assets/robots/g1-29dof_wholebody_dex3/g1_29dof_with_dex3_rev_1_0.usd` 是本机找到的动态本体候选，源配置为 `fix_base: false`。同目录树中的 `g1-29dof-dex3-base-fix-usd/` 适合排查手、把手碰撞和手臂路径；固定基座的结果单列为诊断。最终采集使用动态支撑，并让现有控制器维持站姿。 |
 | 身体控制 | 先验证已有源回放证据的 SONIC `v1_1`，锁定实际编码器、解码器、历史观测、坐标约定、关节映射和控制周期。SONIC 执行站稳和局部动作，搜索仍可用现有简化导航交付名义站姿。局部后撤、腰部调整可按部署授权启用，并记录退出构型。某个门能原位完成就采用原位。 |
 | 手与状态 | 每只 Dex3-1 有 7 个执行坐标。按实际命令顺序记录左右手目标和实测读数，夹爪命令与回读分别存储。对齐腕 link、手掌抓持参考、TCP 和观测时钟。硬件若有可靠触觉，可作为独立诊断；基准监督依赖 RGB 和实配可读本体状态。 |
 | 视觉 | 延续一路头部 RGB。仿真使用相机实配对应的光学位姿与内参；项目的 `d435_link` 是名义参考，源端 `ego_view` 是另一个观测域。固定到位、夹住、起拉、退出四类帧检查原图及模型实际缩放输入。若主视仍反复丢失目标或抓持线索，再对照一种可装的腕视；有腕与无腕的部署各自评测。 |

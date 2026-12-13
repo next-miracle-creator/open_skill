@@ -1,6 +1,6 @@
 id = "galaxea_r1_pro_2026_isaac_v1"
 model = "galaxea"
-asset = "ROBOTS/imported/r1_pro_2026_search/robot.usd"
+asset = "robots/imported/r1_pro_2026_search/robot.usd"
 status = "reference"
 pending = "Replace zero-travel fingers and confirm right arm and camera on the physical asset"
 hand = "parallel"

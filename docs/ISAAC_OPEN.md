@@ -12,8 +12,8 @@
 
 ```bash
 # 示例假设源机提供了这两份资产包，替换 SSH 别名及源路径。
-mkdir -p "$DATASET_DIR/ROBOTS/imported/fetch_physics" "$DATASET_DIR/open_skill/assets"
-rsync -a --partial source:/srv/datasets/ROBOTS/imported/fetch_physics/ "$DATASET_DIR/ROBOTS/imported/fetch_physics/"
+mkdir -p "$REPO_DIR/robots/imported/fetch_physics" "$DATASET_DIR/open_skill/assets"
+rsync -a --partial source:/srv/open_skill/robots/imported/fetch_physics/ "$REPO_DIR/robots/imported/fetch_physics/"
 rsync -a --partial source:/srv/datasets/open_skill/assets/ "$DATASET_DIR/open_skill/assets/"
 
 # 在 config 内复制，确保 robots/fetch.toml 相对路径仍有效。
@@ -23,7 +23,7 @@ cd "$REPO_DIR"
 /isaac-sim/python.sh -m tools.preflight --job config/fetch-cabinet.toml
 ```
 
-若 USD 包内部引用其他路径或含绝对路径，须补齐引用或在源端重新导出为可转运的相对引用。`DATASET_DIR` 只解析作业和本体配置，不改写 USD 内部引用。运行所需的局部场景与资产由各端直接提供，独立采集无需 Mapping 或完整 ObjectNav episode。
+若 USD 包内部引用其他路径或含绝对路径，须补齐引用或在源端重新导出为可转运的相对引用。`REPO_DIR` 用于项目内本体资产，`DATASET_DIR` 用于场景等数据。两者都不会改写 USD 内部引用。运行所需的局部场景与资产由各端直接提供，独立采集无需 Mapping 或完整 ObjectNav episode。
 
 ## 在服务器上准备什么
 
@@ -33,14 +33,14 @@ cd "$REPO_DIR"
 
 | 本体 | 服务器上的候选资源 | 物理执行需要核对的内容 |
 | --- | --- | --- |
-| **Fetch** | `$DATASET_DIR/ROBOTS/imported/fetch_physics/`。保留 `robot.usd`、`configuration/` 和所选物理层，例如 `control_v2.usda`。 | `gripper_link`、双指、升降、臂与可用轮控。主视和工作腕视按部署标定。 |
-| **Galaxea R1 Pro** | `$DATASET_DIR/ROBOTS/imported/r1_pro_2026_search/` 可作构型资料，使用与选定 R1 Pro 匹配的可动夹爪与物理资产。BEHAVIOR 可提供本体和控制参考。 | 工作侧、TCP、夹爪驱动、躯干与轮控按实际资产版本确定。当前搜索资产的零行程夹爪需换成可动末端。 |
-| **Stretch SE3** | `$DATASET_DIR/ROBOTS/imported/stretch_physics/` 的 USD、层和厂商 SG3／工作工具资源。 | 实际升降、伸缩与腕关节，匹配的可动夹爪、头视与工具视。现有搜索手指行程需核对。 |
-| **Panther MH3 Pro** | `$DATASET_DIR/ROBOTS/imported/panther_search/` 可作厂商本体参考，另准备匹配的可动末端及驱动。 | 实际工作侧、TCP、末端碰撞、升降与控制接口。当前固定夹指属于搜索配置。 |
-| **Unitree G1** | `$DATASET_DIR/ROBOTS/sources/unitree_sim_isaaclab_assets/assets/robots/g1-29dof_wholebody_dex3/` 的动态 USD 候选，以及已有站姿和手部控制。 | 实机已确定用原厂 Dex3-1。优先用 SONIC `v1_1` 复验原生控制并核对实际动作。固定根 USD 用于接触诊断。 [G1 专项设计](G1_DEX3_OPEN.md) |
-| **Galbot G1（One Golf）** | `$DATASET_DIR/ROBOTS/imported/galbot_search/` 的本体资源可供后续接入。 | 保留工作臂、随动夹爪和同侧腕视设计。本期暂缓。 |
+| **Fetch** | `$REPO_DIR/robots/imported/fetch_physics/`。保留 `robot.usd`、`configuration/` 和所选物理层，例如 `control_v2.usda`。 | `gripper_link`、双指、升降、臂与可用轮控。主视和工作腕视按部署标定。 |
+| **Galaxea R1 Pro** | `$REPO_DIR/robots/imported/r1_pro_2026_search/` 可作构型资料，使用与选定 R1 Pro 匹配的可动夹爪与物理资产。BEHAVIOR 可提供本体和控制参考。 | 工作侧、TCP、夹爪驱动、躯干与轮控按实际资产版本确定。当前搜索资产的零行程夹爪需换成可动末端。 |
+| **Stretch SE3** | `$REPO_DIR/robots/imported/stretch_physics/` 的 USD、层和厂商 SG3／工作工具资源。 | 实际升降、伸缩与腕关节，匹配的可动夹爪、头视与工具视。现有搜索手指行程需核对。 |
+| **Panther MH3 Pro** | `$REPO_DIR/robots/imported/panther_search/` 可作厂商本体参考，另准备匹配的可动末端及驱动。 | 实际工作侧、TCP、末端碰撞、升降与控制接口。当前固定夹指属于搜索配置。 |
+| **Unitree G1** | `$REPO_DIR/robots/sources/unitree_sim_isaaclab_assets/assets/robots/g1-29dof_wholebody_dex3/` 的动态 USD 候选，以及已有站姿和手部控制。 | 实机已确定用原厂 Dex3-1。优先用 SONIC `v1_1` 复验原生控制并核对实际动作。固定根 USD 用于接触诊断。 [G1 专项设计](G1_DEX3_OPEN.md) |
+| **Galbot G1（One Golf）** | `$REPO_DIR/robots/imported/galbot_search/` 的本体资源可供后续接入。 | 保留工作臂、随动夹爪和同侧腕视设计。本期暂缓。 |
 
-这些路径是现有共享资产的线索，各服务器可通过挂载自己的数据根提供等效资产。手型、镜头和关节名以实际交付的版本为准。五款本体共用 `RobotDeployment`，由作业配置分别指定位置、速度或力矩控制关节、相机、TCP 和可读取的辅助连杆。它们可持有各自的外部控制器。资产里的 USD 搜索代理和门状态应与物理配置分别记录。
+各服务器将对应本体资源放在项目的 `robots/` 中，场景资产通过数据根提供。手型、镜头和关节名以实际交付的版本为准。五款本体共用 `RobotDeployment`，由作业配置分别指定位置、速度或力矩控制关节、相机、TCP 和可读取的辅助连杆。它们可持有各自的外部控制器。资产里的 USD 搜索代理和门状态应与物理配置分别记录。
 
 ## 运行与重放
 

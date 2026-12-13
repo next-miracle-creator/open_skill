@@ -1,6 +1,6 @@
 id = "fetch_isaac_position_v1"
 model = "fetch"
-asset = "ROBOTS/imported/fetch_physics/control_v2.usda"
+asset = "robots/imported/fetch_physics/control_v2.usda"
 status = "candidate"
 pending = "Calibrate tool RGB and verify finger contact on both door types"
 hand = "parallel"
